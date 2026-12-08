@@ -1,13 +1,22 @@
-name: Render Stickman Video (Cloud)
+name: Render Short Video (Cloud)
 
 on:
   workflow_dispatch:
     inputs:
+      composition:
+        description: "Composition to render"
+        type: choice
+        required: true
+        default: "Cartoon3DShort"
+        options:
+          - Cartoon3DShort
+          - StickmanShort
+          - both
       regenerate_tts:
         description: "Regenerate Edge-TTS voiceover & karaoke captions before rendering"
         type: boolean
         required: false
-        default: true
+        default: false
   push:
     paths:
       - "src/data/story-script.json"
@@ -15,6 +24,7 @@ on:
 jobs:
   render:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,9 +38,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate voiceover & word captions
-        if: ${{ github.event_name == 'push' || inputs.regenerate_tts != false }}
-        run: npm run tts
+      - name: Generate voiceover & word captions (if requested or missing)
+        run: |
+          NEED_TTS="${{ inputs.regenerate_tts == true }}"
+          if [ "$NEED_TTS" != "true" ]; then
+            NEED_TTS=$(node -e '
+              const fs = require("fs");
+              const c = JSON.parse(fs.readFileSync("src/data/captions.json", "utf8"));
+              const missing = !c.scenes?.length || c.scenes.some(s => !fs.existsSync("public/" + s.audioFile));
+              process.stdout.write(missing ? "true" : "false");
+            ')
+          fi
+          if [ "$NEED_TTS" = "true" ]; then
+            npm run tts
+          else
+            echo "All scene MP3s present; skipping TTS regeneration."
+          fi
 
       - name: Generate procedural BGM & SFX if missing
         run: |
@@ -38,10 +61,24 @@ jobs:
             npm run fx
           fi
 
-      - name: Render HD vertical video (1080x1920)
-        run: npx remotion render StickmanShort out/video.mp4
+      - name: Render 3D Toon Vertical Video (Cartoon3DShort)
+        if: ${{ github.event_name == 'push' || inputs.composition == 'Cartoon3DShort' || inputs.composition == 'both' }}
+        run: npx remotion render Cartoon3DShort out/cartoon-3d.mp4 --codec=h264 --crf=18 --gl=swangle --concurrency=2
 
-      - name: Upload rendered MP4 artifact
+      - name: Upload Cartoon3DShort MP4 artifact
+        if: ${{ github.event_name == 'push' || inputs.composition == 'Cartoon3DShort' || inputs.composition == 'both' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cartoon-3d-short-mp4
+          path: out/cartoon-3d.mp4
+          retention-days: 14
+
+      - name: Render 2D Vertical Video (StickmanShort)
+        if: ${{ inputs.composition == 'StickmanShort' || inputs.composition == 'both' }}
+        run: npx remotion render StickmanShort out/video.mp4 --concurrency=2
+
+      - name: Upload StickmanShort MP4 artifact
+        if: ${{ inputs.composition == 'StickmanShort' || inputs.composition == 'both' }}
         uses: actions/upload-artifact@v4
         with:
           name: stickman-short-mp4
