@@ -1,0 +1,25 @@
+{
+  "name": "videoedu-stickman",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio",
+    "tts": "node scripts/generate-tts.mjs",
+    "render:draft": "remotion render StickmanShort out/video-draft.mp4 --scale=0.5 --concurrency=1",
+    "render:hd": "remotion render StickmanShort out/video.mp4 --concurrency=2",
+    "still": "remotion still StickmanShort out/preview.png --frame=90",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.549",
+    "msedge-tts": "^2.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  }
+}

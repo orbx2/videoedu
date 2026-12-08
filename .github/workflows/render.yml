@@ -1,0 +1,43 @@
+name: Render Stickman Video (Cloud)
+
+on:
+  workflow_dispatch:
+    inputs:
+      regenerate_tts:
+        description: "Regenerate Edge-TTS voiceover & karaoke captions before rendering"
+        type: boolean
+        required: false
+        default: true
+  push:
+    paths:
+      - "src/data/story-script.json"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate voiceover & word captions
+        if: ${{ github.event_name == 'push' || inputs.regenerate_tts != false }}
+        run: npm run tts
+
+      - name: Render HD vertical video (1080x1920)
+        run: npx remotion render StickmanShort out/video.mp4
+
+      - name: Upload rendered MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stickman-short-mp4
+          path: out/video.mp4
+          retention-days: 14

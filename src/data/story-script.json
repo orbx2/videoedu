@@ -1,0 +1,42 @@
+{
+  "title": "Kenapa Kita Sering Lupa Nama Orang?",
+  "voice": "id-ID-ArdiNeural",
+  "rate": "+6%",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "scenes": [
+    {
+      "id": "hook",
+      "badge": "3 DETIK LANGSUNG LUPA?!",
+      "pose": "shocked",
+      "illustration": "party",
+      "accent": "#EF4444",
+      "narration": "Pernah kenalan sama orang baru, lalu tiga detik kemudian langsung lupa namanya?"
+    },
+    {
+      "id": "brain",
+      "badge": "FAKTA OTAK",
+      "pose": "confused",
+      "illustration": "brain",
+      "accent": "#3B82F6",
+      "narration": "Tenang, kamu nggak pikun kok. Otak kita lebih suka mengingat wajah dan cerita, daripada nama yang acak tanpa arti."
+    },
+    {
+      "id": "paradox",
+      "badge": "BAKER-BAKER PARADOX",
+      "pose": "thinking",
+      "diagram": "baker-paradox",
+      "accent": "#F59E0B",
+      "narration": "Makanya kamu gampang ingat kalau dia tukang roti, tapi susah ingat kalau namanya Pak Roti. Profesi punya gambaran visual, sedangkan nama tidak."
+    },
+    {
+      "id": "tip",
+      "badge": "TRIK ANTI LUPA",
+      "pose": "happy",
+      "illustration": "hook",
+      "accent": "#10B981",
+      "narration": "Triknya gampang: langsung ucapkan ulang namanya saat kenalan, lalu kaitkan dengan ciri uniknya. Simpan video ini biar nggak lupa lagi!"
+    }
+  ]
+}
