@@ -32,6 +32,12 @@ jobs:
         if: ${{ github.event_name == 'push' || inputs.regenerate_tts != false }}
         run: npm run tts
 
+      - name: Generate procedural BGM & SFX if missing
+        run: |
+          if [ ! -f public/audio/fx/bgm.wav ]; then
+            npm run fx
+          fi
+
       - name: Render HD vertical video (1080x1920)
         run: npx remotion render StickmanShort out/video.mp4
 

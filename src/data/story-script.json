@@ -12,7 +12,11 @@
       "pose": "shocked",
       "illustration": "party",
       "accent": "#EF4444",
-      "narration": "Pernah kenalan sama orang baru, lalu tiga detik kemudian langsung lupa namanya?"
+      "narration": "Pernah kenalan sama orang baru, lalu tiga detik kemudian langsung lupa namanya?",
+      "beats": [
+        { "atRatio": 0, "pose": "waving", "cameraZoom": 1.0 },
+        { "atRatio": 0.52, "pose": "shocked", "cameraZoom": 1.12, "sfx": "uhoh" }
+      ]
     },
     {
       "id": "brain",
@@ -20,7 +24,11 @@
       "pose": "confused",
       "illustration": "brain",
       "accent": "#3B82F6",
-      "narration": "Tenang, kamu nggak pikun kok. Otak kita lebih suka mengingat wajah dan cerita, daripada nama yang acak tanpa arti."
+      "narration": "Tenang, kamu nggak pikun kok. Otak kita lebih suka mengingat wajah dan cerita, daripada nama yang acak tanpa arti.",
+      "beats": [
+        { "atRatio": 0, "pose": "explaining", "cameraZoom": 1.0 },
+        { "atRatio": 0.45, "pose": "confused", "cameraZoom": 1.06, "sfx": "pop" }
+      ]
     },
     {
       "id": "paradox",
@@ -28,7 +36,12 @@
       "pose": "thinking",
       "diagram": "baker-paradox",
       "accent": "#F59E0B",
-      "narration": "Makanya kamu gampang ingat kalau dia tukang roti, tapi susah ingat kalau namanya Pak Roti. Profesi punya gambaran visual, sedangkan nama tidak."
+      "narration": "Makanya kamu gampang ingat kalau dia tukang roti, tapi susah ingat kalau namanya Pak Roti. Profesi punya gambaran visual, sedangkan nama tidak.",
+      "beats": [
+        { "atRatio": 0, "pose": "pointing", "cameraZoom": 1.0 },
+        { "atRatio": 0.42, "pose": "thinking", "cameraZoom": 1.05, "sfx": "pop" },
+        { "atRatio": 0.74, "pose": "explaining", "cameraZoom": 1.08, "sfx": "ding" }
+      ]
     },
     {
       "id": "tip",
@@ -36,7 +49,12 @@
       "pose": "happy",
       "illustration": "hook",
       "accent": "#10B981",
-      "narration": "Triknya gampang: langsung ucapkan ulang namanya saat kenalan, lalu kaitkan dengan ciri uniknya. Simpan video ini biar nggak lupa lagi!"
+      "narration": "Triknya gampang: langsung ucapkan ulang namanya saat kenalan, lalu kaitkan dengan ciri uniknya. Simpan video ini biar nggak lupa lagi!",
+      "beats": [
+        { "atRatio": 0, "pose": "explaining", "cameraZoom": 1.0 },
+        { "atRatio": 0.45, "pose": "pointing", "cameraZoom": 1.06, "sfx": "ding" },
+        { "atRatio": 0.76, "pose": "happy", "cameraZoom": 1.1, "sfx": "pop" }
+      ]
     }
   ]
 }

@@ -5,6 +5,7 @@
   "scripts": {
     "studio": "remotion studio",
     "tts": "node scripts/generate-tts.mjs",
+    "fx": "node scripts/generate-audio-fx.mjs",
     "render:draft": "remotion render StickmanShort out/video-draft.mp4 --scale=0.5 --concurrency=1",
     "render:hd": "remotion render StickmanShort out/video.mp4 --concurrency=2",
     "still": "remotion still StickmanShort out/preview.png --frame=90",

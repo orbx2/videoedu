@@ -7,9 +7,19 @@ export type StickmanPose =
   | "thinking"
   | "happy"
   | "pointing"
-  | "waving";
+  | "waving"
+  | "explaining";
 
 export type IllustrationType = "party" | "brain" | "hook";
+
+export type SfxType = "pop" | "ding" | "uhoh";
+
+export interface SceneBeat {
+  atRatio: number;
+  pose: StickmanPose;
+  cameraZoom?: number;
+  sfx?: SfxType;
+}
 
 export interface SceneConfig {
   id: string;
@@ -20,6 +30,7 @@ export interface SceneConfig {
   diagram?: "baker-paradox";
   accent: string;
   narration: string;
+  beats?: SceneBeat[];
 }
 
 export interface WordTiming {
