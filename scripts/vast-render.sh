@@ -6,7 +6,7 @@ set -euo pipefail
 COMPOSITION="${COMPOSITION:-Cartoon3DShort}"
 OUT="${OUT:-out/cartoon-3d.mp4}"
 CONCURRENCY="${CONCURRENCY:-4}"
-GL="${GL:-egl}"
+GL="${GL:-angle-egl}"
 
 if ! command -v node >/dev/null 2>&1 || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 20 ]; then
   echo ">> Installing Node 22..."
