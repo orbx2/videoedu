@@ -48,3 +48,19 @@ Template proyek video pendek vertikal (`1080×1920`, `30 fps`) bergaya **Stickma
    ```
 3. Buka tab **Actions** di halaman repository GitHub Anda, pilih workflow **Render Stickman Video (Cloud)**, lalu klik **Run workflow**.
 4. Tunggu ~1–3 menit sampai selesai, lalu buka hasil run tersebut dan unduh file **`stickman-short-mp4`** di bagian **Artifacts**.
+
+## Render 3D Cepat di GPU Vast.ai (komposisi `Cartoon3DShort`)
+
+Komposisi `Cartoon3DShort` memakai `three.js` (karakter *bean-head* 2D di dunia 3D toon). Render 3D di CPU lambat, jadi gunakan GPU sewaan.
+
+1. Sewa instance Ubuntu + NVIDIA di vast.ai, buka terminal/SSH.
+2. Clone repo lalu jalankan skrip:
+   ```bash
+   git clone https://github.com/orbx2/videoedu.git
+   cd videoedu
+   bash scripts/vast-render.sh
+   ```
+3. Hasil ada di `out/cartoon-3d.mp4` (unduh lewat `scp` / Jupyter file browser).
+4. Jika `--gl=egl` gagal, coba `GL=angle bash scripts/vast-render.sh`.
+
+Pratinjau lokal: `npm.cmd run studio` lalu pilih `Cartoon3DShort`. Cek 1 frame: `npm.cmd run still:3d`.

@@ -6,6 +6,9 @@
     "studio": "remotion studio",
     "tts": "node scripts/generate-tts.mjs",
     "fx": "node scripts/generate-audio-fx.mjs",
+    "still:3d": "remotion still Cartoon3DShort out/preview-3d.png --frame=95",
+    "render:3d:gpu": "remotion render Cartoon3DShort out/cartoon-3d.mp4 --codec=h264 --crf=18 --gl=egl --concurrency=4",
+    "render:3d:win": "remotion render Cartoon3DShort out/cartoon-3d.mp4 --codec=h264 --crf=18 --gl=angle --concurrency=2",
     "render:draft": "remotion render StickmanShort out/video-draft.mp4 --scale=0.5 --concurrency=1",
     "render:hd": "remotion render StickmanShort out/video.mp4 --concurrency=2",
     "still": "remotion still StickmanShort out/preview.png --frame=90",
@@ -16,11 +19,13 @@
     "msedge-tts": "^2.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "remotion": "^4.0.549"
+    "remotion": "^4.0.549",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
+    "@types/three": "^0.187.0",
     "typescript": "^7.0.2"
   }
 }
