@@ -1,5 +1,11 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
 import {
   AbsoluteFill,
   Audio,
@@ -83,7 +89,11 @@ export const Cartoon3DShort: React.FC = () => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const ctxRef = useRef<{ renderer: THREE.WebGLRenderer; world: ToonWorld } | null>(null);
+  const ctxRef = useRef<{
+    renderer: THREE.WebGLRenderer;
+    composer: EffectComposer;
+    world: ToonWorld;
+  } | null>(null);
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
@@ -98,16 +108,32 @@ export const Cartoon3DShort: React.FC = () => {
       renderer.setSize(width, height, false);
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
-      ctxRef.current = { renderer, world: new ToonWorld() };
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.94;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      const world = new ToonWorld();
+      const composer = new EffectComposer(renderer);
+      composer.setSize(width, height);
+      composer.addPass(new RenderPass(world.scene, world.camera));
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(width, height), 0.18, 0.35, 1.05));
+      const vignettePass = new ShaderPass(VignetteShader);
+      vignettePass.uniforms["offset"].value = 1.12;
+      vignettePass.uniforms["darkness"].value = 0.72;
+      composer.addPass(vignettePass);
+      composer.addPass(new OutputPass());
+
+      ctxRef.current = { renderer, composer, world };
     }
-    const { renderer, world } = ctxRef.current;
+    const { composer, world } = ctxRef.current;
     world.update(stateAt(frame));
-    renderer.render(world.scene, world.camera);
+    composer.render();
   }, [frame, width, height]);
 
   useEffect(
     () => () => {
       ctxRef.current?.world.dispose();
+      ctxRef.current?.composer.dispose();
       ctxRef.current?.renderer.dispose();
       ctxRef.current = null;
     },

@@ -26,6 +26,9 @@ interface Look {
   hemiGround: number;
   hemiI: number;
   sunPos: [number, number, number];
+  rim: number;
+  rimI: number;
+  rimPos: [number, number, number];
 }
 
 const LOOKS: Record<LookName, Look> = {
@@ -41,6 +44,9 @@ const LOOKS: Record<LookName, Look> = {
     hemiGround: 0x8d8378,
     hemiI: 1.05,
     sunPos: [9, 15, 10],
+    rim: 0xcfe9ff,
+    rimI: 1.4,
+    rimPos: [-8, 9, -12],
   },
   cabin: {
     top: 0x3d4c7a,
@@ -54,6 +60,9 @@ const LOOKS: Record<LookName, Look> = {
     hemiGround: 0x8b6e66,
     hemiI: 1.25,
     sunPos: [2, 11, 10],
+    rim: 0x7dd3fc,
+    rimI: 1.8,
+    rimPos: [0, 7, -10],
   },
   storm: {
     top: 0x31396b,
@@ -67,6 +76,9 @@ const LOOKS: Record<LookName, Look> = {
     hemiGround: 0x475569,
     hemiI: 1.25,
     sunPos: [-7, 14, 12],
+    rim: 0x93c5fd,
+    rimI: 2.2,
+    rimPos: [-6, 11, -12],
   },
   golden: {
     top: 0x6b5b8e,
@@ -80,6 +92,9 @@ const LOOKS: Record<LookName, Look> = {
     hemiGround: 0x6b5b8e,
     hemiI: 1.0,
     sunPos: [-6, 8, 12],
+    rim: 0xff9e44,
+    rimI: 2.6,
+    rimPos: [-6, 8, -14],
   },
 };
 
@@ -259,51 +274,289 @@ interface Zone {
   anim: (s: FrameState, f: number) => void;
 }
 
-interface CamKey {
-  t: number;
-  pos: [number, number, number];
-  look: [number, number, number];
-  fov: number;
-  roll: number;
+interface CamShot {
+  t0: number;
+  t1: number;
+  fromPos: [number, number, number];
+  toPos: [number, number, number];
+  fromLook: [number, number, number];
+  toLook: [number, number, number];
+  fromFov: number;
+  toFov: number;
+  fromRoll: number;
+  toRoll: number;
+  ease?: "smooth" | "linear" | "snap";
 }
 
-const CAMS: CamKey[][] = [
-  // Zone 0: Tarmac Hook (both characters + 727 inside safe margins, punch on Cooper vanishing)
+// 19 fast-cut shots (~1.8-2.3s each) across 4 zones, keeping every head/prop inside 9:16 safe margins
+const SHOTS: CamShot[][] = [
+  // Zone 0: Tarmac Hook (4 shots)
   [
-    { t: 0, pos: [0, 1.8, 10.6], look: [0.05, 1.5, 0.6], fov: 58, roll: 0 },
-    { t: 0.44, pos: [0.1, 1.7, 9.6], look: [0.05, 1.48, 0.9], fov: 56, roll: 0 },
-    { t: 0.52, pos: [0, 1.55, 8.8], look: [0.05, 1.4, 1.1], fov: 54, roll: 3.8 },
-    { t: 1, pos: [0.1, 1.5, 8.2], look: [0.1, 1.4, 1.1], fov: 52, roll: 3.8 },
+    {
+      t0: 0,
+      t1: 0.26,
+      fromPos: [-0.2, 1.85, 11.0],
+      toPos: [0.1, 1.75, 10.2],
+      fromLook: [0.05, 1.5, 0.5],
+      toLook: [0.05, 1.5, 0.6],
+      fromFov: 58,
+      toFov: 56,
+      fromRoll: 0,
+      toRoll: 0,
+      ease: "smooth",
+    },
+    {
+      t0: 0.26,
+      t1: 0.48,
+      fromPos: [1.35, 1.6, 5.9],
+      toPos: [1.35, 1.52, 5.3],
+      fromLook: [1.32, 1.32, 1.3],
+      toLook: [1.32, 1.32, 1.3],
+      fromFov: 50,
+      toFov: 48,
+      fromRoll: -2.0,
+      toRoll: -2.0,
+      ease: "snap",
+    },
+    {
+      t0: 0.48,
+      t1: 0.74,
+      fromPos: [-0.85, 1.65, 5.6],
+      toPos: [-0.9, 1.55, 5.0],
+      fromLook: [-0.92, 1.42, 1.9],
+      toLook: [-0.92, 1.42, 1.9],
+      fromFov: 50,
+      toFov: 47,
+      fromRoll: 4.5,
+      toRoll: 4.5,
+      ease: "snap",
+    },
+    {
+      t0: 0.74,
+      t1: 1.0,
+      fromPos: [0, 1.65, 8.8],
+      toPos: [0.1, 1.55, 8.1],
+      fromLook: [0.05, 1.4, 1.1],
+      toLook: [0.08, 1.4, 1.1],
+      fromFov: 54,
+      toFov: 52,
+      fromRoll: 2.5,
+      toRoll: 2.5,
+      ease: "linear",
+    },
   ],
-  // Zone 1: Cabin Seat 18E Hijack (Cooper + Note/Bomb + Flight Attendant inside safe margins)
+  // Zone 1: Cabin Seat 18E Hijack (5 shots)
   [
-    { t: 0, pos: [0, 1.85, 9.6], look: [0, 1.55, 0.6], fov: 56, roll: 0 },
-    { t: 0.41, pos: [-0.1, 1.78, 8.9], look: [0, 1.55, 0.8], fov: 54, roll: 0 },
-    { t: 0.47, pos: [0.2, 1.7, 8.5], look: [0.1, 1.55, 0.8], fov: 53, roll: -3.5 },
-    { t: 0.72, pos: [0.1, 1.7, 8.7], look: [0.05, 1.58, 0.6], fov: 54, roll: -2.0 },
-    { t: 0.8, pos: [0, 1.75, 9.0], look: [0, 1.58, 0.6], fov: 55, roll: 2.5 },
-    { t: 1, pos: [0, 1.7, 8.4], look: [0, 1.58, 0.6], fov: 53, roll: 2.5 },
+    {
+      t0: 0,
+      t1: 0.22,
+      fromPos: [0, 1.85, 9.6],
+      toPos: [0, 1.78, 8.9],
+      fromLook: [0, 1.55, 0.6],
+      toLook: [0, 1.55, 0.7],
+      fromFov: 56,
+      toFov: 54,
+      fromRoll: 0,
+      toRoll: 0,
+      ease: "smooth",
+    },
+    {
+      t0: 0.22,
+      t1: 0.44,
+      fromPos: [-0.95, 1.7, 5.0],
+      toPos: [-1.0, 1.65, 4.5],
+      fromLook: [-1.02, 1.5, 1.05],
+      toLook: [-1.02, 1.5, 1.05],
+      fromFov: 48,
+      toFov: 46,
+      fromRoll: 0,
+      toRoll: 0,
+      ease: "snap",
+    },
+    {
+      t0: 0.44,
+      t1: 0.62,
+      fromPos: [0.15, 1.8, 5.5],
+      toPos: [0.05, 1.68, 4.9],
+      fromLook: [0, 1.62, 0.4],
+      toLook: [0, 1.6, 0.4],
+      fromFov: 50,
+      toFov: 48,
+      fromRoll: 3.5,
+      toRoll: 3.5,
+      ease: "snap",
+    },
+    {
+      t0: 0.62,
+      t1: 0.76,
+      fromPos: [0.95, 1.7, 5.0],
+      toPos: [1.0, 1.65, 4.5],
+      fromLook: [1.02, 1.52, 1.15],
+      toLook: [1.02, 1.52, 1.15],
+      fromFov: 49,
+      toFov: 47,
+      fromRoll: -4.2,
+      toRoll: -4.2,
+      ease: "snap",
+    },
+    {
+      t0: 0.76,
+      t1: 1.0,
+      fromPos: [0, 1.75, 9.2],
+      toPos: [0, 1.7, 8.4],
+      fromLook: [0, 1.58, 0.6],
+      toLook: [0, 1.58, 0.6],
+      fromFov: 55,
+      toFov: 53,
+      fromRoll: 2.0,
+      toRoll: 2.0,
+      ease: "linear",
+    },
   ],
-  // Zone 2: Storm Jump (Boeing 727 rear stair + Parachute Cooper + Narrator on cliff)
+  // Zone 2: Storm Jump (5 shots)
   [
-    { t: 0, pos: [-0.2, 2.1, 11.4], look: [0, 2.0, 0.2], fov: 58, roll: 0 },
-    { t: 0.42, pos: [0.05, 2.15, 10.6], look: [0.05, 2.0, 0.3], fov: 57, roll: -3.5 },
-    { t: 0.49, pos: [0.2, 2.0, 10.0], look: [0.05, 1.9, 0.5], fov: 56, roll: 3.8 },
-    { t: 0.72, pos: [-0.1, 1.9, 9.6], look: [-0.05, 1.8, 0.9], fov: 54, roll: 2.5 },
-    { t: 1, pos: [-0.05, 1.85, 9.1], look: [0, 1.8, 0.9], fov: 52, roll: 2.5 },
+    {
+      t0: 0,
+      t1: 0.24,
+      fromPos: [-0.8, 2.2, 9.2],
+      toPos: [-1.1, 2.5, 8.4],
+      fromLook: [-1.5, 3.3, -1.0],
+      toLook: [-1.4, 3.2, -1.0],
+      fromFov: 56,
+      toFov: 54,
+      fromRoll: -3.0,
+      toRoll: -2.0,
+      ease: "smooth",
+    },
+    {
+      t0: 0.24,
+      t1: 0.46,
+      fromPos: [-0.9, 1.65, 6.2],
+      toPos: [-1.0, 1.7, 5.6],
+      fromLook: [-1.05, 1.6, 2.0],
+      toLook: [-1.05, 1.6, 2.0],
+      fromFov: 52,
+      toFov: 49,
+      fromRoll: 0,
+      toRoll: 0,
+      ease: "snap",
+    },
+    {
+      t0: 0.46,
+      t1: 0.7,
+      fromPos: [0.3, 2.2, 9.8],
+      toPos: [0.15, 2.05, 9.0],
+      fromLook: [0, 2.1, -0.2],
+      toLook: [0.1, 2.0, 0.0],
+      fromFov: 56,
+      toFov: 54,
+      fromRoll: 4.2,
+      toRoll: 3.5,
+      ease: "snap",
+    },
+    {
+      t0: 0.7,
+      t1: 0.86,
+      fromPos: [0.75, 1.85, 6.2],
+      toPos: [0.85, 1.7, 5.6],
+      fromLook: [0.9, 1.55, 0.2],
+      toLook: [0.92, 1.5, 0.2],
+      fromFov: 50,
+      toFov: 48,
+      fromRoll: -2.5,
+      toRoll: -2.5,
+      ease: "linear",
+    },
+    {
+      t0: 0.86,
+      t1: 1.0,
+      fromPos: [-0.15, 1.9, 9.6],
+      toPos: [-0.05, 1.85, 9.0],
+      fromLook: [0, 1.8, 0.8],
+      toLook: [0, 1.8, 0.8],
+      fromFov: 54,
+      toFov: 52,
+      fromRoll: 2.0,
+      toRoll: 2.0,
+      ease: "linear",
+    },
   ],
-  // Zone 3: Golden Tena Bar & FBI Case Board (Cash + Board + Narrator + FBI Agent)
+  // Zone 3: Golden Tena Bar & FBI Case Board (5 shots)
   [
-    { t: 0, pos: [-0.2, 1.8, 9.8], look: [0, 1.6, 0.5], fov: 56, roll: 0 },
-    { t: 0.43, pos: [-0.35, 1.75, 9.0], look: [-0.15, 1.55, 0.7], fov: 54, roll: 0 },
-    { t: 0.5, pos: [0.2, 1.75, 9.1], look: [0.1, 1.65, 0.5], fov: 54, roll: -3.5 },
-    { t: 0.74, pos: [0.1, 1.72, 8.7], look: [0.1, 1.62, 0.6], fov: 52, roll: -3.5 },
-    { t: 0.82, pos: [0, 1.75, 9.1], look: [0.05, 1.62, 0.7], fov: 54, roll: 3.0 },
-    { t: 1, pos: [0, 1.7, 8.6], look: [0.05, 1.62, 0.7], fov: 52, roll: 3.0 },
+    {
+      t0: 0,
+      t1: 0.24,
+      fromPos: [-0.2, 1.9, 10.2],
+      toPos: [-0.1, 1.8, 9.5],
+      fromLook: [0, 1.6, 0.4],
+      toLook: [0, 1.6, 0.5],
+      fromFov: 56,
+      toFov: 54,
+      fromRoll: 0,
+      toRoll: 0,
+      ease: "smooth",
+    },
+    {
+      t0: 0.24,
+      t1: 0.46,
+      fromPos: [-1.7, 1.65, 4.8],
+      toPos: [-1.88, 1.5, 4.1],
+      fromLook: [-2.1, 0.85, 0.2],
+      toLook: [-2.1, 0.85, 0.2],
+      fromFov: 48,
+      toFov: 45,
+      fromRoll: -3.0,
+      toRoll: -2.5,
+      ease: "snap",
+    },
+    {
+      t0: 0.46,
+      t1: 0.68,
+      fromPos: [0.9, 1.85, 6.2],
+      toPos: [0.85, 1.8, 5.7],
+      fromLook: [0.75, 1.75, 0.2],
+      toLook: [0.75, 1.75, 0.2],
+      fromFov: 52,
+      toFov: 50,
+      fromRoll: 2.5,
+      toRoll: 2.0,
+      ease: "smooth",
+    },
+    {
+      t0: 0.68,
+      t1: 0.84,
+      fromPos: [-0.85, 1.65, 5.8],
+      toPos: [-0.9, 1.6, 5.2],
+      fromLook: [-0.95, 1.45, 2.15],
+      toLook: [-0.95, 1.45, 2.15],
+      fromFov: 49,
+      toFov: 46,
+      fromRoll: -3.2,
+      toRoll: -3.2,
+      ease: "snap",
+    },
+    {
+      t0: 0.84,
+      t1: 1.0,
+      fromPos: [0, 1.75, 9.2],
+      toPos: [0, 1.7, 8.6],
+      fromLook: [0.05, 1.62, 0.7],
+      toLook: [0.05, 1.62, 0.7],
+      fromFov: 54,
+      toFov: 52,
+      fromRoll: 2.5,
+      toRoll: 2.5,
+      ease: "linear",
+    },
   ],
 ];
 
 const smoother = (x: number) => x * x * x * (x * (x * 6 - 15) + 10);
+const snapEase = (x: number) => {
+  const c = Math.max(0, Math.min(1, x));
+  if (c < 0.22) return smoother(c / 0.22) * 0.72;
+  return 0.72 + ((c - 0.22) / 0.78) * 0.28;
+};
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 export class ToonWorld {
@@ -316,6 +569,7 @@ export class ToonWorld {
   private tmpC = new THREE.Color();
   private skyKey = "";
   private sun: THREE.DirectionalLight;
+  private rim: THREE.DirectionalLight;
   private hemi: THREE.HemisphereLight;
   private zones: Zone[] = [];
   private tmp = new THREE.Vector3();
@@ -357,6 +611,10 @@ export class ToonWorld {
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
 
+    this.rim = new THREE.DirectionalLight(0xffffff, 1.4);
+    this.scene.add(this.rim);
+    this.scene.add(this.rim.target);
+
     this.zones = [
       this.zoneTarmac(0),
       this.zoneCabin(1),
@@ -389,7 +647,16 @@ export class ToonWorld {
     addMesh(g, cyl(0.95, 1.25, 8.2, 16), "#e2e8f0", 8.5, 4.1, -15, 0.06);
     addMesh(g, cyl(1.9, 1.35, 1.5, 16), "#38bdf8", 8.5, 8.6, -15, 0.06);
     addMesh(g, cyl(2.15, 2.15, 0.35, 16), "#475569", 8.5, 9.5, -15, 0.05);
-    const beacon = addMesh(g, sph(0.28), "#ef4444", 8.5, 10.0, -15, 0.04);
+    const beacon = addMesh(
+      g,
+      sph(0.28),
+      "#ef4444",
+      8.5,
+      10.0,
+      -15,
+      0.04,
+      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xff3b30, emissiveIntensity: 1.8 })
+    );
 
     // Evergreen hills in far background
     for (let i = 0; i < 4; i++) {
@@ -483,7 +750,16 @@ export class ToonWorld {
     // Cabin oval windows on back/side walls
     for (const wx of [-3.1, -1.3, 1.3, 3.1]) {
       addMesh(g, box(1.15, 1.5, 0.14), "#ffffff", wx, 3.2, -4.25, 0.05);
-      addMesh(g, box(0.88, 1.2, 0.16), "#60a5fa", wx, 3.2, -4.22, 0.03);
+      addMesh(
+        g,
+        box(0.88, 1.2, 0.16),
+        "#93c5fd",
+        wx,
+        3.2,
+        -4.22,
+        0.03,
+        new THREE.MeshBasicMaterial({ color: 0x93c5fd })
+      );
     }
     // Overhead luggage bins
     addMesh(g, box(3.2, 1.1, 2.2), "#ded6c5", -3.2, 4.7, -2.5, 0.05);
@@ -499,7 +775,7 @@ export class ToonWorld {
 
     // Floating Ransom Note Slab
     const note = new THREE.Group();
-    note.position.set(0, 2.75, 0.3);
+    note.position.set(0, 2.42, 0.3);
     addMesh(note, box(1.45, 1.05, 0.08), "#ffffff", 0, 0, 0, 0.05);
     addMesh(note, box(1.45, 0.26, 0.1), "#ef4444", 0, 0.38, 0.01, 0.03);
     addMesh(note, box(1.0, 0.08, 0.1), "#241726", 0, 0.06, 0.02, 0.01);
@@ -518,6 +794,16 @@ export class ToonWorld {
       stick.rotation.z = Math.PI / 2;
     }
     addMesh(bombCase, box(0.7, 0.08, 0.14), "#facc15", 0, 0.34, -0.16, 0.02);
+    const bombLed = addMesh(
+      bombCase,
+      sph(0.065),
+      "#ff2222",
+      0.32,
+      0.34,
+      -0.16,
+      0.01,
+      new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xff2222, emissiveIntensity: 2.0 })
+    );
     const lid = new THREE.Group();
     lid.position.set(0, 0.24, -0.42);
     addMesh(lid, box(1.25, 0.12, 0.88), "#111827", 0, 0.06, 0.42, 0.04);
@@ -571,7 +857,9 @@ export class ToonWorld {
         // Lid opens before beat 1
         const openK = Math.max(0, Math.min(1, (s.ratio - 0.34) / 0.12));
         lid.rotation.x = -openK * 1.45;
-        note.position.y = 2.65 + Math.sin(f / 10) * 0.1;
+        const ledMat = bombLed.material as THREE.MeshStandardMaterial;
+        ledMat.emissiveIntensity = 1.2 + Math.abs(Math.sin(f / 3.5)) * 1.4;
+        note.position.y = 2.42 + Math.sin(f / 10) * 0.08;
         note.rotation.y = Math.sin(f / 18) * 0.15;
 
         const lootK = Math.max(0.01, Math.min(1, (s.ratio - 0.68) / 0.14));
@@ -616,7 +904,7 @@ export class ToonWorld {
     treeCoords.forEach(([tx, tz, ts]) => pineTree(g, tx, 0, tz, ts));
 
     // Glowing moon & storm clouds
-    const moon = new THREE.Mesh(sph(3.2), new THREE.MeshBasicMaterial({ color: 0xfef9c3, fog: false }));
+    const moon = new THREE.Mesh(sph(3.2), new THREE.MeshBasicMaterial({ color: 0xfffbeb, fog: false }));
     moon.position.set(-4.8, 10.2, -42);
     g.add(moon);
     for (const [cx, cy, cz] of [[-5.5, 9.2, -16], [0.5, 10.2, -18], [5.8, 9.0, -15]]) {
@@ -743,7 +1031,7 @@ export class ToonWorld {
       h.position.set(-36 + i * 24, 0, -48 - (i % 2) * 7);
       g.add(h);
     });
-    const sunDisc = new THREE.Mesh(sph(6.8), new THREE.MeshBasicMaterial({ color: 0xffcf9e, fog: false }));
+    const sunDisc = new THREE.Mesh(sph(6.8), new THREE.MeshBasicMaterial({ color: 0xffe0b2, fog: false }));
     sunDisc.position.set(-6, 10, -75);
     g.add(sunDisc);
 
@@ -789,9 +1077,9 @@ export class ToonWorld {
     g.add(bigQ, fbiQ);
 
     const stars = [
-      makeStar("#FDE047", 0.62),
-      makeStar("#FFFFFF", 0.52),
-      makeStar("#FDBA74", 0.58),
+      makeStar("#FDE047", 0.45),
+      makeStar("#FFFFFF", 0.38),
+      makeStar("#FDBA74", 0.42),
     ];
     stars.forEach((st) => g.add(st));
 
@@ -860,42 +1148,46 @@ export class ToonWorld {
     fog.color.set(look.fog);
     fog.near = look.fogNear;
     fog.far = look.fogFar;
+    const lightning =
+      zi === 2 && s.ratio >= 0.455 && s.ratio <= 0.49
+        ? 1 + 0.9 * Math.sin(((s.ratio - 0.455) / 0.035) * Math.PI)
+        : 1;
     this.hemi.color.set(look.hemiSky);
     this.hemi.groundColor.set(look.hemiGround);
-    this.hemi.intensity = look.hemiI * 1.45;
+    this.hemi.intensity = look.hemiI * 0.95 * lightning;
     this.sun.color.set(look.sun);
-    this.sun.intensity = look.sunI * 1.6;
+    this.sun.intensity = look.sunI * 1.65 * lightning;
     this.sun.position.set(zx + look.sunPos[0], look.sunPos[1], look.sunPos[2]);
     this.sun.target.position.set(zx, 0, 0);
     this.sun.target.updateMatrixWorld();
 
-    // camera glide: smootherstep between keys + slow creep push-in
-    const keys = CAMS[zi];
-    let a = keys[0];
-    let b = keys[0];
-    let k = 0;
-    if (s.ratio >= keys[keys.length - 1].t) {
-      a = b = keys[keys.length - 1];
-    } else {
-      for (let i = 0; i < keys.length - 1; i++) {
-        if (s.ratio >= keys[i].t && s.ratio < keys[i + 1].t) {
-          a = keys[i];
-          b = keys[i + 1];
-          k = smoother((s.ratio - a.t) / (b.t - a.t));
-          break;
-        }
+    this.rim.color.set(look.rim);
+    this.rim.intensity = look.rimI * lightning;
+    this.rim.position.set(zx + look.rimPos[0], look.rimPos[1], look.rimPos[2]);
+    this.rim.target.position.set(zx, 1.2, 0.5);
+    this.rim.target.updateMatrixWorld();
+
+    // Fast-cut shot evaluation (continuous motion inside every cut, no static hold)
+    const shots = SHOTS[zi];
+    let shot = shots[shots.length - 1];
+    for (const sh of shots) {
+      if (s.ratio >= sh.t0 && s.ratio < sh.t1) {
+        shot = sh;
+        break;
       }
     }
-    const pos = [0, 1, 2].map((i) => lerp(a.pos[i], b.pos[i], k));
-    const tgt = [0, 1, 2].map((i) => lerp(a.look[i], b.look[i], k));
-    const creep = Math.min(0.12, 0.0007 * s.sceneFrame);
+    const rawU = Math.max(0, Math.min(1, (s.ratio - shot.t0) / Math.max(0.001, shot.t1 - shot.t0)));
+    const k = shot.ease === "snap" ? snapEase(rawU) : shot.ease === "linear" ? rawU : smoother(rawU);
+    const pos = [0, 1, 2].map((i) => lerp(shot.fromPos[i], shot.toPos[i], k));
+    const tgt = [0, 1, 2].map((i) => lerp(shot.fromLook[i], shot.toLook[i], k));
+    const creep = Math.min(0.06, 0.0008 * s.sceneFrame);
     const px = pos[0] + (tgt[0] - pos[0]) * creep;
     const py = pos[1] + (tgt[1] - pos[1]) * creep;
     const pz = pos[2] + (tgt[2] - pos[2]) * creep;
     this.camera.position.set(zx + px, py, pz);
-    const roll = (lerp(a.roll, b.roll, k) * Math.PI) / 180;
+    const roll = (lerp(shot.fromRoll, shot.toRoll, k) * Math.PI) / 180;
     this.camera.up.set(Math.sin(roll), Math.cos(roll), 0);
-    this.camera.fov = lerp(a.fov, b.fov, k);
+    this.camera.fov = lerp(shot.fromFov, shot.toFov, k);
     this.camera.updateProjectionMatrix();
     this.camera.lookAt(zx + tgt[0], tgt[1], tgt[2]);
     this.sky.position.copy(this.camera.position);
