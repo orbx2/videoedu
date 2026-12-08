@@ -12,7 +12,7 @@ import type { FrameState } from "./timeline";
 const INK = 0x1a1423;
 export const ZONE_DX = 40;
 
-type LookName = "day" | "mind" | "golden";
+type LookName = "day" | "cabin" | "storm" | "golden";
 
 interface Look {
   top: number;
@@ -30,47 +30,60 @@ interface Look {
 
 const LOOKS: Record<LookName, Look> = {
   day: {
-    top: 0x5e93d9,
-    horizon: 0xd2e4f5,
-    fog: 0xd2e4f5,
-    fogNear: 30,
-    fogFar: 170,
+    top: 0x4e89d4,
+    horizon: 0xcfe3f5,
+    fog: 0xcfe3f5,
+    fogNear: 32,
+    fogFar: 175,
     sun: 0xfff0d6,
-    sunI: 2.6,
+    sunI: 2.5,
     hemiSky: 0xbfd6f2,
-    hemiGround: 0x9a8a78,
+    hemiGround: 0x8d8378,
     hemiI: 1.05,
     sunPos: [9, 15, 10],
   },
-  mind: {
-    top: 0x6a62c4,
-    horizon: 0xcbc6f2,
-    fog: 0xcbc6f2,
-    fogNear: 24,
-    fogFar: 120,
-    sun: 0xe2e6ff,
-    sunI: 1.9,
-    hemiSky: 0xc9c2f2,
-    hemiGround: 0x7a6aa8,
-    hemiI: 1.15,
-    sunPos: [-8, 14, 10],
+  cabin: {
+    top: 0x3d4c7a,
+    horizon: 0xb8c7e8,
+    fog: 0xb8c7e8,
+    fogNear: 20,
+    fogFar: 95,
+    sun: 0xffecd2,
+    sunI: 2.1,
+    hemiSky: 0xdce4f7,
+    hemiGround: 0x8b6e66,
+    hemiI: 1.25,
+    sunPos: [2, 11, 10],
+  },
+  storm: {
+    top: 0x31396b,
+    horizon: 0x7a84b8,
+    fog: 0x7a84b8,
+    fogNear: 22,
+    fogFar: 130,
+    sun: 0xd8e6ff,
+    sunI: 2.2,
+    hemiSky: 0x9ba7de,
+    hemiGround: 0x475569,
+    hemiI: 1.25,
+    sunPos: [-7, 14, 12],
   },
   golden: {
     top: 0x6b5b8e,
     horizon: 0xffc47c,
     fog: 0xf6c08a,
     fogNear: 28,
-    fogFar: 150,
+    fogFar: 155,
     sun: 0xffb36b,
-    sunI: 2.9,
+    sunI: 2.8,
     hemiSky: 0xffc890,
     hemiGround: 0x6b5b8e,
-    hemiI: 0.95,
-    sunPos: [-6, 7, 12],
+    hemiI: 1.0,
+    sunPos: [-6, 8, 12],
   },
 };
 
-const ZONE_LOOK: LookName[] = ["day", "mind", "day", "golden"];
+const ZONE_LOOK: LookName[] = ["day", "cabin", "storm", "golden"];
 
 const inkMat = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
 
@@ -105,6 +118,7 @@ const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
 const cyl = (rt: number, rb: number, h: number, seg = 24) =>
   new THREE.CylinderGeometry(rt, rb, h, seg);
 const sph = (r: number) => new THREE.SphereGeometry(r, 24, 16);
+const cone = (r: number, h: number, seg = 16) => new THREE.ConeGeometry(r, h, seg);
 
 function makeStar(color: string, size: number): THREE.Sprite {
   const c = document.createElement("canvas");
@@ -139,6 +153,7 @@ function makeStar(color: string, size: number): THREE.Sprite {
 
 interface Char {
   card: BeanCard;
+  blob: THREE.Mesh;
   base: Omit<BeanOpts, "pose" | "frame" | "isSpeaking">;
 }
 
@@ -147,7 +162,7 @@ function makeChar(
   x: number,
   z: number,
   base: Char["base"],
-  height = 2.9
+  height = 2.85
 ): Char {
   const card = createBeanCard(height, {
     ...base,
@@ -158,7 +173,7 @@ function makeChar(
   card.mesh.position.set(x, 0, z);
   parent.add(card.mesh);
   const blob = new THREE.Mesh(
-    new THREE.CircleGeometry(0.62, 28),
+    new THREE.CircleGeometry(0.58, 28),
     new THREE.MeshBasicMaterial({
       color: 0x241726,
       transparent: true,
@@ -169,48 +184,73 @@ function makeChar(
   blob.rotation.x = -Math.PI / 2;
   blob.position.set(x, 0.03, z);
   parent.add(blob);
-  return { card, base };
+  return { card, blob, base };
 }
 
 function drawChar(c: Char, f: number, pose: BeanPose, speaking: boolean) {
   c.card.update({ ...c.base, pose, frame: f, isSpeaking: speaking });
 }
 
-function building(
-  g: THREE.Group,
-  x: number,
-  z: number,
-  w: number,
-  h: number,
-  d: number,
-  color: string,
-  roof: string
-) {
-  addMesh(g, box(w, h, d), color, x, h / 2, z);
-  addMesh(g, box(w + 0.6, 0.5, d + 0.6), roof, x, h + 0.25, z);
-  addMesh(g, box(0.7, 1.2, 0.7), "#b9795f", x + w * 0.3, h + 0.9, z - 0.3);
-  for (const wy of [0.42, 0.74]) {
-    for (const wx of [-0.24, 0.24]) {
-      addMesh(g, box(0.95, 1.25, 0.14), "#a9cde8", x + wx * w, h * wy, z + d / 2 + 0.05, 0.05);
-    }
+function pineTree(g: THREE.Group, x: number, y: number, z: number, s: number) {
+  addMesh(g, cyl(0.2 * s, 0.3 * s, 1.5 * s, 10), "#5c4033", x, y + 0.75 * s, z, 0.05);
+  addMesh(g, cone(1.35 * s, 2.2 * s, 12), "#2d6a4f", x, y + 2.2 * s, z, 0.06);
+  addMesh(g, cone(1.05 * s, 1.9 * s, 12), "#3a7d5c", x, y + 3.2 * s, z, 0.06);
+  addMesh(g, cone(0.75 * s, 1.5 * s, 12), "#4a916d", x, y + 4.1 * s, z, 0.05);
+}
+
+/** Outlined 3D toon Boeing 727-100 (white fuselage, red Northwest tail fin & cheatline, 3 rear engines). */
+function makeBoeing727(scale = 1): THREE.Group {
+  const p = new THREE.Group();
+  // Fuselage
+  const fuse = addMesh(p, cyl(1.25, 1.25, 11.2, 24), "#f8fafc", 0, 1.9, 0, 0.07);
+  fuse.rotation.z = Math.PI / 2;
+  // Nose cone
+  const nose = addMesh(p, sph(1.24), "#f8fafc", 5.6, 1.9, 0, 0.07);
+  nose.scale.set(1.5, 1, 1);
+  // Cockpit windshield
+  const win = addMesh(p, box(0.9, 0.48, 1.45), "#1e293b", 5.95, 2.32, 0, 0.04);
+  win.rotation.z = -0.35;
+  // Red Northwest cheatline
+  addMesh(p, box(10.8, 0.24, 2.54), "#dc2626", -0.1, 1.85, 0, 0.02);
+  // Passenger windows
+  for (let i = -4.2; i <= 4.2; i += 0.85) {
+    addMesh(p, box(0.32, 0.32, 2.55), "#1e293b", i, 2.22, 0, 0.02);
   }
-  addMesh(g, box(1.15, 2.1, 0.16), "#8a5a3c", x, 1.05, z + d / 2 + 0.07, 0.05);
-  addMesh(g, box(1.7, 0.2, 0.7), "#cfc2a8", x, 0.1, z + d / 2 + 0.4, 0.04);
+  // Swept main wings
+  for (const sz of [-1, 1]) {
+    const w = addMesh(p, box(2.4, 0.18, 5.2), "#cbd5e1", -0.5, 1.45, sz * 3.4, 0.06);
+    w.rotation.y = sz * -0.35;
+  }
+  // Rear T-tail vertical fin (red) + top horizontal stabilizer
+  const fin = addMesh(p, box(2.4, 3.1, 0.26), "#dc2626", -4.7, 3.8, 0, 0.07);
+  fin.rotation.z = 0.28;
+  addMesh(p, box(1.5, 0.2, 4.4), "#f8fafc", -5.2, 5.2, 0, 0.06);
+  // 3 Rear-mounted jet engines (2 side pods + 1 center tail intake)
+  for (const sz of [-1, 1]) {
+    const eng = addMesh(p, cyl(0.42, 0.38, 2.1, 16), "#94a3b8", -3.9, 2.3, sz * 1.45, 0.05);
+    eng.rotation.z = Math.PI / 2;
+    addMesh(p, cyl(0.34, 0.34, 0.2, 16), "#1e293b", -2.85, 2.3, sz * 1.45, 0.02).rotation.z = Math.PI / 2;
+  }
+  const topEng = addMesh(p, cyl(0.38, 0.36, 1.8, 16), "#94a3b8", -4.1, 3.25, 0, 0.05);
+  topEng.rotation.z = Math.PI / 2;
+  // Landing gear
+  for (const [gx, gz] of [[4.2, 0], [-0.4, -1.2], [-0.4, 1.2]]) {
+    addMesh(p, cyl(0.09, 0.09, 0.85, 8), "#475569", gx, 0.45, gz, 0.03);
+    addMesh(p, cyl(0.32, 0.32, 0.2, 14), "#1e293b", gx, 0.32, gz, 0.04).rotation.x = Math.PI / 2;
+  }
+  p.scale.setScalar(scale);
+  return p;
 }
 
-function tree(g: THREE.Group, x: number, z: number, s: number) {
-  addMesh(g, cyl(0.25 * s, 0.35 * s, 2.2 * s, 12), "#8a5a3c", x, 1.1 * s, z);
-  addMesh(g, sph(1.4 * s), "#6fae5a", x, 2.9 * s, z);
-  addMesh(g, sph(1.0 * s), "#5c9c4d", x + 0.9 * s, 2.5 * s, z + 0.3 * s);
-  addMesh(g, sph(1.1 * s), "#79b863", x - 0.9 * s, 2.6 * s, z - 0.2 * s);
-}
-
-function cafeTable(g: THREE.Group, x: number, z: number) {
-  addMesh(g, cyl(0.85, 0.85, 0.1, 28), "#f3e7d3", x, 1.05, z);
-  addMesh(g, cyl(0.08, 0.08, 1.0, 10), "#6b4b36", x, 0.5, z);
-  addMesh(g, cyl(0.42, 0.45, 0.07, 20), "#6b4b36", x, 0.04, z);
-  addMesh(g, cyl(0.06, 0.06, 2.0, 8), "#6b4b36", x, 1.1, z - 0.9);
-  addMesh(g, new THREE.ConeGeometry(1.8, 0.7, 14), "#e05a47", x, 2.35, z - 0.9);
+function makeBriefcase(x: number, y: number, z: number): THREE.Group {
+  const b = new THREE.Group();
+  b.position.set(x, y, z);
+  addMesh(b, box(0.95, 0.65, 0.32), "#27272a", 0, 0.33, 0, 0.04);
+  addMesh(b, box(0.34, 0.14, 0.1), "#27272a", 0, 0.71, 0, 0.03);
+  addMesh(b, box(0.12, 0.1, 0.35), "#fbbf24", -0.26, 0.56, 0, 0.02);
+  addMesh(b, box(0.12, 0.1, 0.35), "#fbbf24", 0.26, 0.56, 0, 0.02);
+  addMesh(b, box(0.42, 0.16, 0.22), "#22c55e", 0.15, 0.68, 0.02, 0.03);
+  return b;
 }
 
 interface Zone {
@@ -228,33 +268,38 @@ interface CamKey {
 }
 
 const CAMS: CamKey[][] = [
+  // Zone 0: Tarmac Hook (both characters + 727 inside safe margins, punch on Cooper vanishing)
   [
-    { t: 0, pos: [-0.6, 1.7, 9.8], look: [0, 1.5, 0.8], fov: 58, roll: 0 },
-    { t: 0.46, pos: [0.4, 1.6, 8.4], look: [0, 1.5, 1.2], fov: 56, roll: 0 },
-    { t: 0.53, pos: [0, 1.4, 5.9], look: [0, 1.15, 2.0], fov: 52, roll: 4.5 },
-    { t: 1, pos: [0.15, 1.4, 5.4], look: [0, 1.15, 2.0], fov: 50, roll: 4.5 },
+    { t: 0, pos: [0, 1.8, 10.6], look: [0.05, 1.5, 0.6], fov: 58, roll: 0 },
+    { t: 0.44, pos: [0.1, 1.7, 9.6], look: [0.05, 1.48, 0.9], fov: 56, roll: 0 },
+    { t: 0.52, pos: [0, 1.55, 8.8], look: [0.05, 1.4, 1.1], fov: 54, roll: 3.8 },
+    { t: 1, pos: [0.1, 1.5, 8.2], look: [0.1, 1.4, 1.1], fov: 52, roll: 3.8 },
   ],
+  // Zone 1: Cabin Seat 18E Hijack (Cooper + Note/Bomb + Flight Attendant inside safe margins)
   [
-    { t: 0, pos: [0, 2.7, 13.5], look: [0, 2.4, -0.5], fov: 58, roll: 0 },
-    { t: 0.44, pos: [-0.8, 2.5, 10.5], look: [-1.4, 2.8, -1.2], fov: 54, roll: 0 },
-    { t: 0.5, pos: [0.4, 1.5, 7.2], look: [0.4, 1.2, 3.2], fov: 52, roll: -3.5 },
-    { t: 1, pos: [0.7, 1.45, 6.6], look: [0.4, 1.2, 3.2], fov: 50, roll: -3.5 },
+    { t: 0, pos: [0, 1.85, 9.6], look: [0, 1.55, 0.6], fov: 56, roll: 0 },
+    { t: 0.41, pos: [-0.1, 1.78, 8.9], look: [0, 1.55, 0.8], fov: 54, roll: 0 },
+    { t: 0.47, pos: [0.2, 1.7, 8.5], look: [0.1, 1.55, 0.8], fov: 53, roll: -3.5 },
+    { t: 0.72, pos: [0.1, 1.7, 8.7], look: [0.05, 1.58, 0.6], fov: 54, roll: -2.0 },
+    { t: 0.8, pos: [0, 1.75, 9.0], look: [0, 1.58, 0.6], fov: 55, roll: 2.5 },
+    { t: 1, pos: [0, 1.7, 8.4], look: [0, 1.58, 0.6], fov: 53, roll: 2.5 },
   ],
+  // Zone 2: Storm Jump (Boeing 727 rear stair + Parachute Cooper + Narrator on cliff)
   [
-    { t: 0, pos: [-3.1, 2.3, 10.2], look: [-3, 1.7, 0], fov: 52, roll: 0 },
-    { t: 0.38, pos: [-2.7, 2.25, 9.4], look: [-3, 1.7, 0], fov: 50, roll: 0 },
-    { t: 0.45, pos: [3.5, 2.5, 9.2], look: [3.3, 2.4, 0], fov: 54, roll: -3 },
-    { t: 0.72, pos: [3.2, 2.45, 8.4], look: [3.3, 2.4, 0], fov: 52, roll: -3 },
-    { t: 0.78, pos: [0, 2.3, 14.5], look: [0, 1.8, 0.5], fov: 58, roll: 0 },
-    { t: 1, pos: [0, 2.2, 13.2], look: [0, 1.8, 0.5], fov: 56, roll: 0 },
+    { t: 0, pos: [-0.2, 2.1, 11.4], look: [0, 2.0, 0.2], fov: 58, roll: 0 },
+    { t: 0.42, pos: [0.05, 2.15, 10.6], look: [0.05, 2.0, 0.3], fov: 57, roll: -3.5 },
+    { t: 0.49, pos: [0.2, 2.0, 10.0], look: [0.05, 1.9, 0.5], fov: 56, roll: 3.8 },
+    { t: 0.72, pos: [-0.1, 1.9, 9.6], look: [-0.05, 1.8, 0.9], fov: 54, roll: 2.5 },
+    { t: 1, pos: [-0.05, 1.85, 9.1], look: [0, 1.8, 0.9], fov: 52, roll: 2.5 },
   ],
+  // Zone 3: Golden Tena Bar & FBI Case Board (Cash + Board + Narrator + FBI Agent)
   [
-    { t: 0, pos: [0, 1.9, 9.2], look: [0, 2.4, -0.5], fov: 56, roll: 0 },
-    { t: 0.43, pos: [1.2, 2.0, 7.4], look: [0, 2.6, -1], fov: 52, roll: 0 },
-    { t: 0.5, pos: [-1.4, 1.5, 8.8], look: [0, 1.9, 1.2], fov: 52, roll: 4 },
-    { t: 0.76, pos: [-1.0, 1.5, 8.2], look: [0, 1.9, 1.2], fov: 50, roll: 4 },
-    { t: 0.82, pos: [0, 1.7, 8.6], look: [0, 1.9, 1.5], fov: 54, roll: -3 },
-    { t: 1, pos: [0, 1.7, 7.9], look: [0, 1.9, 1.5], fov: 52, roll: -3 },
+    { t: 0, pos: [-0.2, 1.8, 9.8], look: [0, 1.6, 0.5], fov: 56, roll: 0 },
+    { t: 0.43, pos: [-0.35, 1.75, 9.0], look: [-0.15, 1.55, 0.7], fov: 54, roll: 0 },
+    { t: 0.5, pos: [0.2, 1.75, 9.1], look: [0.1, 1.65, 0.5], fov: 54, roll: -3.5 },
+    { t: 0.74, pos: [0.1, 1.72, 8.7], look: [0.1, 1.62, 0.6], fov: 52, roll: -3.5 },
+    { t: 0.82, pos: [0, 1.75, 9.1], look: [0.05, 1.62, 0.7], fov: 54, roll: 3.0 },
+    { t: 1, pos: [0, 1.7, 8.6], look: [0.05, 1.62, 0.7], fov: 52, roll: 3.0 },
   ],
 ];
 
@@ -312,7 +357,12 @@ export class ToonWorld {
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
 
-    this.zones = [this.zonePlaza(0), this.zoneMind(1), this.zoneBakery(2), this.zoneGolden(3)];
+    this.zones = [
+      this.zoneTarmac(0),
+      this.zoneCabin(1),
+      this.zoneStormJump(2),
+      this.zoneMystery(3),
+    ];
     this.zones.forEach((z, i) => {
       z.group.position.x = i * ZONE_DX;
       this.scene.add(z.group);
@@ -320,275 +370,467 @@ export class ToonWorld {
     });
   }
 
-  private zonePlaza(_i: number): Zone {
+  private zoneTarmac(_i: number): Zone {
     const g = new THREE.Group();
-    addMesh(g, cyl(26, 26, 0.6, 64), "#d8c3a2", 0, -0.3, 0, 0);
-    addMesh(g, cyl(8, 8, 0.08, 48), "#ecdcbd", 0, 0.03, 1.5, 0);
-    const cols = ["#f0dfbc", "#d98a68", "#e3b366", "#c9d6b0"];
-    const xs = [-10.5, -3.6, 3.4, 10.4];
-    const hs = [7, 8.4, 9.8, 7.6];
-    xs.forEach((x, i) =>
-      building(g, x, -9.5, 5.4, hs[i], 4.4, cols[i], i % 2 ? "#8f4a3b" : "#a85a43")
-    );
-    cafeTable(g, -5.6, 2.4);
-    cafeTable(g, 5.8, 2.6);
-    tree(g, -12, -3, 1.1);
-    tree(g, 12.5, -2, 1.0);
-    tree(g, -8.4, -6, 0.9);
+    // Tarmac ground & runway
+    addMesh(g, cyl(28, 28, 0.6, 64), "#7c8596", 0, -0.3, 0, 0);
+    addMesh(g, box(36, 0.08, 6.5), "#475569", 0, 0.02, -4.5, 0);
+    for (let sx = -14; sx <= 14; sx += 3.6) {
+      addMesh(g, box(1.8, 0.1, 0.26), "#facc15", sx, 0.04, -4.5, 0.02);
+    }
 
-    const hero = makeChar(g, 0, 2.0, { facing: 1, shirt: "#E85D4A", hat: "hair", hatColor: "#4A3426", seed: 1 });
-    const fa = makeChar(g, -1.9, 0.6, { facing: 1, shirt: "#3B82F6", hat: "cap", hatColor: "#2B4E8C", seed: 2 }, 2.8);
-    const fb = makeChar(g, 1.9, 0.6, { facing: -1, shirt: "#14B8A6", hat: "hair", hatColor: "#2D2A32", seed: 3 }, 2.8);
+    // Distant airport terminal & control tower
+    addMesh(g, box(12, 3.6, 4.0), "#e2e8f0", -6.5, 1.8, -14.5, 0.06);
+    addMesh(g, box(12.4, 0.4, 4.4), "#64748b", -6.5, 3.75, -14.5, 0.05);
+    for (let wx = -10.5; wx <= -2.5; wx += 2.0) {
+      addMesh(g, box(1.4, 1.7, 0.15), "#60a5fa", wx, 2.0, -12.45, 0.04);
+    }
+    // Control tower
+    addMesh(g, cyl(0.95, 1.25, 8.2, 16), "#e2e8f0", 8.5, 4.1, -15, 0.06);
+    addMesh(g, cyl(1.9, 1.35, 1.5, 16), "#38bdf8", 8.5, 8.6, -15, 0.06);
+    addMesh(g, cyl(2.15, 2.15, 0.35, 16), "#475569", 8.5, 9.5, -15, 0.05);
+    const beacon = addMesh(g, sph(0.28), "#ef4444", 8.5, 10.0, -15, 0.04);
 
-    const b1 = createComicBubble("...", "#3B82F6", 0.95);
-    b1.position.set(-1.9, 3.1, 0.6);
-    const b2 = createComicBubble("?", "#EF4444", 0.95);
-    b2.position.set(1.9, 3.1, 0.6);
-    const b3 = createComicBubble("?!", "#EF4444", 1.1);
-    b3.position.set(0.9, 3.5, 2.0);
-    g.add(b1, b2, b3);
+    // Evergreen hills in far background
+    for (let i = 0; i < 4; i++) {
+      const h = new THREE.Mesh(sph(12 + i * 2), new THREE.MeshLambertMaterial({ color: "#4d7c6f" }));
+      h.scale.y = 0.45;
+      h.position.set(-22 + i * 15, -0.5, -34 - (i % 2) * 5);
+      g.add(h);
+    }
+
+    // Boeing 727 parked mid-background
+    const jet = makeBoeing727(0.74);
+    jet.position.set(0.3, 0, -4.2);
+    jet.rotation.y = -0.26;
+    g.add(jet);
+
+    // $200k briefcase beside Cooper
+    const bag = makeBriefcase(1.85, 0, 1.4);
+    bag.rotation.y = -0.4;
+    g.add(bag);
+
+    // Cast: Narrator + D. B. Cooper
+    const hero = makeChar(g, -0.95, 1.9, {
+      facing: 1,
+      shirt: "#E85D4A",
+      hat: "hair",
+      hatColor: "#4A3426",
+      seed: 1,
+    });
+    const cooper = makeChar(g, 1.15, 1.25, {
+      facing: -1,
+      shirt: "#232530",
+      pants: "#18181B",
+      hat: "hair",
+      hatColor: "#1F1D24",
+      tie: "#18181B",
+      sunglasses: true,
+      seed: 5,
+    });
+
+    const bShock = createComicBubble("?!", "#EF4444", 0.85);
+    bShock.position.set(-0.25, 2.8, 1.9);
+    const bGhost = createComicBubble("?", "#EF4444", 0.82);
+    bGhost.position.set(1.1, 2.85, 1.25);
+    g.add(bShock, bGhost);
+
+    const poofStars = [
+      makeStar("#FDE047", 0.55),
+      makeStar("#FFFFFF", 0.48),
+      makeStar("#F87171", 0.5),
+    ];
+    poofStars.forEach((st) => g.add(st));
 
     return {
       group: g,
-      chars: [hero, fa, fb],
+      chars: [hero, cooper],
       anim: (s, f) => {
         drawChar(hero, f, s.pose, s.isSpeaking);
-        drawChar(fa, f, "explaining", Math.floor(f / 22) % 2 === 0);
-        drawChar(fb, f, "deadpan", Math.floor(f / 22) % 2 === 1);
-        b1.position.y = 3.1 + Math.sin(f / 7) * 0.12;
-        b2.position.y = 3.1 + Math.cos(f / 8) * 0.12;
-        b3.visible = s.pose === "shocked";
-        b3.position.y = 3.5 + Math.sin(f / 5) * 0.1;
-      },
-    };
-  }
+        const vanish = Math.max(0, Math.min(1, (s.ratio - 0.56) / 0.36));
+        const cooperMat = cooper.card.mesh.material as THREE.MeshBasicMaterial;
+        cooperMat.opacity = 1 - vanish * 0.72;
+        (cooper.blob.material as THREE.MeshBasicMaterial).opacity = 0.28 * (1 - vanish * 0.75);
+        cooper.card.mesh.position.y = vanish * 0.28 + Math.sin(f / 9) * 0.04;
+        drawChar(cooper, f, vanish > 0.2 ? "waving" : "deadpan", false);
 
-  private zoneMind(_i: number): Zone {
-    const g = new THREE.Group();
-    addMesh(g, cyl(17, 17, 0.6, 64), "#cdc4ee", 0, -0.3, 0, 0);
-    addMesh(g, box(40, 18, 0.8), "#b8c6f4", 0, 9, -9, 0);
-    const dotMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    for (let i = 0; i < 14; i++) {
-      const m = new THREE.Mesh(sph(0.16 + (i % 3) * 0.06), dotMat);
-      m.position.set(-14 + i * 2.1, 5 + ((i * 7) % 6), -8.5);
-      g.add(m);
-    }
-
-    const brain = new THREE.Group();
-    brain.position.set(-2.6, 3.0, -1.5);
-    for (const sx of [-1, 1]) {
-      addMesh(brain, sph(1.1), "#f4a6b8", sx * 0.7, 0, 0, 0.07);
-      addMesh(brain, sph(0.8), "#f08fa8", sx * 0.95, 0.55, 0.4, 0.07);
-      addMesh(brain, sph(0.8), "#f4a6b8", sx * 0.55, -0.45, 0.5, 0.07);
-      addMesh(brain, sph(0.7), "#f08fa8", sx * 1.2, -0.1, -0.3, 0.07);
-    }
-    addMesh(brain, cyl(0.3, 0.42, 0.8, 16), "#e98aa0", 0, -1.1, 0, 0.06);
-    for (const sx of [-1, 1]) {
-      addMesh(brain, sph(0.2), "#ffffff", sx * 0.4, 0.15, 1.2, 0.04);
-      addMesh(brain, sph(0.1), "#241726", sx * 0.4, 0.15, 1.38, 0);
-    }
-    g.add(brain);
-
-    const cab = new THREE.Group();
-    cab.position.set(3.0, 1.9, -1.5);
-    addMesh(cab, box(2.2, 3.8, 1.7), "#b3bccb", 0, 0, 0);
-    for (const dy of [-1.2, 1.2]) {
-      addMesh(cab, box(1.9, 1.0, 0.1), "#cfd6e2", 0, dy, 0.9, 0.04);
-      addMesh(cab, box(0.5, 0.1, 0.12), "#6b7385", 0, dy, 1.0, 0.02);
-    }
-    addMesh(cab, box(1.9, 0.9, 1.4), "#e1e6ef", 0, 0, 1.1, 0.04);
-    addMesh(cab, box(1.7, 0.06, 1.2), "#7a8296", 0, 0.47, 1.1, 0);
-    g.add(cab);
-
-    const noteCols = ["#fde047", "#93c5fd", "#f9a8d4", "#86efac"];
-    const notes: THREE.Mesh[] = [];
-    for (let i = 0; i < 8; i++) {
-      notes.push(addMesh(g, box(0.55, 0.55, 0.03), noteCols[i % 4], 3, 2, 0.5, 0.03));
-    }
-
-    const hero = makeChar(g, 0, 3.2, { facing: 1, shirt: "#E85D4A", hat: "hair", hatColor: "#4A3426", seed: 1 });
-    const qb = createComicBubble("?", "#3B82F6", 1.0);
-    qb.position.set(1.1, 3.3, 3.2);
-    g.add(qb);
-
-    return {
-      group: g,
-      chars: [hero],
-      anim: (s, f) => {
-        drawChar(hero, f, s.pose, s.isSpeaking);
-        brain.rotation.y = Math.sin(f / 40) * 0.5;
-        brain.position.y = 3.0 + Math.sin(f / 18) * 0.2;
-        notes.forEach((n, i) => {
-          const t = (f * 0.011 + i / 8) % 1;
-          n.position.set(
-            3 - t * 6.4 + Math.sin(t * 8 + i) * 0.4,
-            2.1 + t * 2.6 + Math.sin(t * 9 + i) * 0.3,
-            0.5 + Math.sin(i + t * 5) * 0.7
-          );
-          n.rotation.set(t * 3, t * 4 + i, t * 6 + i);
-          n.scale.setScalar(Math.max(0.01, Math.sin(Math.PI * t)));
+        bag.position.y = Math.sin(f / 8) * 0.05;
+        beacon.scale.setScalar(0.85 + Math.abs(Math.sin(f / 6)) * 0.45);
+        bShock.visible = s.pose === "shocked";
+        bShock.position.y = 2.8 + Math.sin(f / 5) * 0.1;
+        bGhost.visible = s.ratio >= 0.52;
+        bGhost.position.y = 2.85 + Math.cos(f / 6) * 0.12;
+        poofStars.forEach((st, idx) => {
+          st.visible = vanish > 0.08;
+          const a = f * 0.09 + idx * 2.1;
+          // Orbit beside Cooper's torso/sides so face & sunglasses remain 100% clear
+          st.position.set(1.8 + Math.cos(a) * 0.35, 0.95 + idx * 0.38 + Math.sin(f / 6 + idx) * 0.12, 1.45);
+          st.material.rotation = f / 12 + idx;
         });
-        qb.position.y = 3.3 + Math.sin(f / 7) * 0.12;
-        qb.visible = s.pose === "confused";
       },
     };
   }
 
-  private zoneBakery(_i: number): Zone {
+  private zoneCabin(_i: number): Zone {
     const g = new THREE.Group();
-    addMesh(g, cyl(26, 26, 0.6, 64), "#ecdcb8", 0, -0.3, 0, 0);
-    addMesh(g, box(30, 10, 0.6), "#f2e2c6", 0, 5, -3.6, 0);
-    addMesh(g, box(2.2, 1.6, 0.14), "#a9cde8", -3, 3.6, -3.25, 0.05);
-    addMesh(g, box(1.8, 1.2, 0.14), "#a9cde8", 8, 4.2, -3.25, 0.05);
-
-    // Bakery counter
-    addMesh(g, box(2.6, 1.2, 1.4), "#a8683f", -3, 0.6, 0.3);
-    addMesh(g, box(2.8, 0.14, 1.6), "#d9a066", -3, 1.25, 0.3, 0.04);
-    for (let i = 0; i < 3; i++) {
-      const b = addMesh(g, cyl(0.14, 0.14, 1.1, 14), "#e3a64b", -3.7 + i * 0.12, 1.45 + i * 0.16, 0.3 + i * 0.05, 0.04);
-      b.rotation.z = Math.PI / 2;
+    // Cabin floor & burgundy aisle carpet
+    addMesh(g, box(14, 0.4, 14), "#cbd5e1", 0, -0.2, 0, 0);
+    addMesh(g, box(2.4, 0.06, 12), "#991b1b", 0, 0.03, 0, 0.03);
+    // Curved cream back bulkhead & side fuselage panels
+    addMesh(g, box(14, 9, 0.6), "#f3ede2", 0, 4.5, -4.6, 0);
+    addMesh(g, box(0.6, 9, 12), "#e7dfd1", -4.8, 4.5, 0, 0.04);
+    addMesh(g, box(0.6, 9, 12), "#e7dfd1", 4.8, 4.5, 0, 0.04);
+    // Cabin oval windows on back/side walls
+    for (const wx of [-3.1, -1.3, 1.3, 3.1]) {
+      addMesh(g, box(1.15, 1.5, 0.14), "#ffffff", wx, 3.2, -4.25, 0.05);
+      addMesh(g, box(0.88, 1.2, 0.16), "#60a5fa", wx, 3.2, -4.22, 0.03);
     }
-    for (let i = 0; i < 3; i++) {
-      const l = addMesh(g, sph(0.27), "#e8b25a", -2.5 + i * 0.5, 1.5, 0.55, 0.04);
-      l.scale.set(1, 0.7, 1);
+    // Overhead luggage bins
+    addMesh(g, box(3.2, 1.1, 2.2), "#ded6c5", -3.2, 4.7, -2.5, 0.05);
+    addMesh(g, box(3.2, 1.1, 2.2), "#ded6c5", 3.2, 4.7, -2.5, 0.05);
+    // Retro blue seats (behind characters, framing row 18E)
+    for (const sz of [-1.4, -3.1]) {
+      for (const sx of [-2.4, 2.4]) {
+        addMesh(g, box(1.75, 0.55, 1.1), "#3b5284", sx, 0.65, sz, 0.05);
+        addMesh(g, box(1.75, 1.45, 0.32), "#334773", sx, 1.45, sz - 0.38, 0.05);
+        addMesh(g, box(1.9, 0.14, 0.8), "#d6d3d1", sx, 0.96, sz, 0.03);
+      }
     }
-    for (const px of [-4.4, -1.6]) addMesh(g, cyl(0.07, 0.07, 3.2, 10), "#6b4b36", px, 1.6, 1.1, 0.03);
-    for (let i = 0; i < 6; i++) {
-      const s = addMesh(g, box(0.5, 0.12, 1.4), i % 2 ? "#ffffff" : "#ef4444", -4.15 + i * 0.5, 3.2, 0.4, 0.03);
-      s.rotation.x = 0.25;
+
+    // Floating Ransom Note Slab
+    const note = new THREE.Group();
+    note.position.set(0, 2.75, 0.3);
+    addMesh(note, box(1.45, 1.05, 0.08), "#ffffff", 0, 0, 0, 0.05);
+    addMesh(note, box(1.45, 0.26, 0.1), "#ef4444", 0, 0.38, 0.01, 0.03);
+    addMesh(note, box(1.0, 0.08, 0.1), "#241726", 0, 0.06, 0.02, 0.01);
+    addMesh(note, box(0.85, 0.08, 0.1), "#475569", -0.05, -0.14, 0.02, 0.01);
+    addMesh(note, box(0.7, 0.08, 0.1), "#475569", -0.12, -0.32, 0.02, 0.01);
+    g.add(note);
+
+    // Briefcase with red bomb sticks on cabin tray/pedestal
+    const bombCase = new THREE.Group();
+    bombCase.position.set(-0.05, 0.88, 0.45);
+    addMesh(bombCase, cyl(0.52, 0.6, 0.88, 20), "#d6d3d1", 0, -0.44, 0, 0.04);
+    addMesh(bombCase, box(1.25, 0.24, 0.88), "#1f2937", 0, 0.12, 0, 0.05);
+    // 3 Red sticks + yellow wire
+    for (const dx of [-0.24, 0, 0.24]) {
+      const stick = addMesh(bombCase, cyl(0.08, 0.08, 0.52, 12), "#dc2626", dx, 0.28, 0.06, 0.03);
+      stick.rotation.z = Math.PI / 2;
     }
+    addMesh(bombCase, box(0.7, 0.08, 0.14), "#facc15", 0, 0.34, -0.16, 0.02);
+    const lid = new THREE.Group();
+    lid.position.set(0, 0.24, -0.42);
+    addMesh(lid, box(1.25, 0.12, 0.88), "#111827", 0, 0.06, 0.42, 0.04);
+    bombCase.add(lid);
+    g.add(bombCase);
 
-    // Name tag slab
-    const tag = new THREE.Group();
-    tag.position.set(3.3, 2.4, 0);
-    addMesh(tag, box(2.4, 1.6, 0.14), "#fafafa", 0, 0, 0);
-    addMesh(tag, box(2.4, 0.42, 0.16), "#ef4444", 0, 0.59, 0.01, 0.04);
-    for (const dx of [-0.8, -0.27, 0.27, 0.8]) addMesh(tag, box(0.35, 0.09, 0.16), "#9aa0aa", dx, -0.1, 0.02, 0.02);
-    for (const dx of [-0.5, 0, 0.5]) addMesh(tag, box(0.3, 0.09, 0.16), "#c1c6cf", dx, -0.4, 0.02, 0.02);
-    g.add(tag);
+    // Ransom Cash & Orange Parachute Pack (rises at beat 2)
+    const ransomLoot = new THREE.Group();
+    ransomLoot.position.set(0.05, 2.0, 0.35);
+    addMesh(ransomLoot, box(0.75, 0.42, 0.45), "#22c55e", -0.48, 0, 0, 0.05);
+    addMesh(ransomLoot, box(0.75, 0.12, 0.47), "#fef08a", -0.48, 0.02, 0, 0.02);
+    addMesh(ransomLoot, box(0.72, 0.88, 0.48), "#f97316", 0.48, 0.1, 0, 0.05);
+    addMesh(ransomLoot, box(0.76, 0.16, 0.52), "#fef3c7", 0.48, 0.26, 0, 0.03);
+    g.add(ransomLoot);
 
-    const q1 = createComicBubble("?", "#F59E0B", 0.9);
-    q1.position.set(1.8, 4.6, 0.6);
-    const q2 = createComicBubble("?", "#F59E0B", 0.9);
-    q2.position.set(4.9, 4.4, 0.8);
-    const q3 = createComicBubble("...", "#EF4444", 0.85);
-    q3.position.set(3.3, 5.0, 0);
-    g.add(q1, q2, q3);
+    // Cast: D. B. Cooper & Flight Attendant
+    const cooper = makeChar(g, -1.05, 1.05, {
+      facing: 1,
+      shirt: "#232530",
+      pants: "#18181B",
+      hat: "hair",
+      hatColor: "#1F1D24",
+      tie: "#18181B",
+      sunglasses: true,
+      seed: 5,
+    });
+    const attendant = makeChar(g, 1.05, 1.15, {
+      facing: -1,
+      shirt: "#0E7490",
+      pants: "#0C4A6E",
+      hat: "hair",
+      hatColor: "#4A3426",
+      seed: 4,
+    });
 
-    const baker = makeChar(g, -3, -0.9, { facing: 1, shirt: "#F4F4F4", hat: "chef", seed: 7 });
-    const hero = makeChar(g, 0, 2.2, { facing: 1, shirt: "#E85D4A", hat: "hair", hatColor: "#4A3426", seed: 1 });
+    const bShock = createComicBubble("?!", "#EF4444", 0.85);
+    bShock.position.set(1.05, 2.95, 1.15);
+    g.add(bShock);
 
     return {
       group: g,
-      chars: [baker, hero],
+      chars: [cooper, attendant],
       anim: (s, f) => {
-        drawChar(baker, f, "happy", Math.floor(f / 26) % 2 === 0);
-        drawChar(hero, f, s.pose, s.isSpeaking);
-        tag.position.y = 2.4 + Math.sin(f / 16) * 0.14;
-        tag.rotation.y = Math.sin(f / 24) * 0.18;
-        q1.position.y = 4.6 + Math.sin(f / 7) * 0.14;
-        q2.position.y = 4.4 + Math.cos(f / 8) * 0.14;
-        q3.position.y = 5.0 + Math.sin(f / 9) * 0.1;
+        const cooperPose: BeanPose = s.ratio < 0.42 ? "explaining" : s.ratio < 0.72 ? "deadpan" : "pointing";
+        drawChar(cooper, f, cooperPose, s.isSpeaking && s.ratio < 0.44);
+
+        const attShock = s.ratio >= 0.42;
+        const attPose: BeanPose = attShock ? (s.ratio >= 0.74 ? "confused" : "shocked") : "thinking";
+        drawChar(attendant, f, attPose, !attShock && Math.floor(f / 20) % 2 === 1);
+
+        // Lid opens before beat 1
+        const openK = Math.max(0, Math.min(1, (s.ratio - 0.34) / 0.12));
+        lid.rotation.x = -openK * 1.45;
+        note.position.y = 2.65 + Math.sin(f / 10) * 0.1;
+        note.rotation.y = Math.sin(f / 18) * 0.15;
+
+        const lootK = Math.max(0.01, Math.min(1, (s.ratio - 0.68) / 0.14));
+        ransomLoot.visible = s.ratio >= 0.68;
+        ransomLoot.scale.setScalar(lootK);
+        ransomLoot.position.y = 1.95 + Math.sin(f / 8) * 0.1;
+
+        bShock.visible = attShock;
+        bShock.position.y = 2.95 + Math.sin(f / 5) * 0.12;
       },
     };
   }
 
-  private zoneGolden(_i: number): Zone {
+  private zoneStormJump(_i: number): Zone {
     const g = new THREE.Group();
-    addMesh(g, cyl(30, 30, 0.6, 64), "#e9c9a2", 0, -0.3, 0, 0);
-    const hillCols = [0x8a6f8a, 0x9b7d93, 0x7d6483, 0xa88c9c, 0x8a6f8a];
+    // Pine forest terrain & rocky overlook
+    addMesh(g, cyl(30, 30, 0.6, 64), "#2b4c42", 0, -0.3, 0, 0);
+    // Foreground cliff ledge for Narrator
+    addMesh(g, cyl(1.9, 2.3, 0.5, 14), "#64748b", -1.1, 0.0, 2.0, 0.06);
+
+    // Rolling PNW hills
+    for (let i = 0; i < 5; i++) {
+      const h = new THREE.Mesh(sph(14 + i * 2), new THREE.MeshLambertMaterial({ color: i % 2 ? "#2d5a4c" : "#23473c" }));
+      h.scale.y = 0.48;
+      h.position.set(-28 + i * 14, -0.8, -22 - (i % 2) * 6);
+      g.add(h);
+    }
+
+    // Pine trees
+    const treeCoords: [number, number, number][] = [
+      [-6.5, -5.5, 1.15],
+      [-4.2, -8.5, 1.35],
+      [-1.5, -6.5, 1.05],
+      [1.8, -7.8, 1.3],
+      [4.5, -5.0, 1.15],
+      [6.8, -9.2, 1.4],
+      [-8.5, -10.5, 1.4],
+      [0.2, -11.5, 1.5],
+      [3.4, -12.0, 1.35],
+      [-3.0, -13.0, 1.45],
+    ];
+    treeCoords.forEach(([tx, tz, ts]) => pineTree(g, tx, 0, tz, ts));
+
+    // Glowing moon & storm clouds
+    const moon = new THREE.Mesh(sph(3.2), new THREE.MeshBasicMaterial({ color: 0xfef9c3, fog: false }));
+    moon.position.set(-4.8, 10.2, -42);
+    g.add(moon);
+    for (const [cx, cy, cz] of [[-5.5, 9.2, -16], [0.5, 10.2, -18], [5.8, 9.0, -15]]) {
+      addMesh(g, sph(2.2), "#64748b", cx, cy, cz, 0.05);
+      addMesh(g, sph(1.6), "#475569", cx + 1.8, cy - 0.3, cz, 0.05);
+    }
+
+    // Boeing 727 rear fuselage + lowered aft airstair in upper-left sky
+    const tail = new THREE.Group();
+    tail.position.set(-3.2, 5.8, -1.8);
+    tail.rotation.z = 0.08;
+    const rearFuse = addMesh(tail, cyl(1.2, 0.95, 5.4, 20), "#f8fafc", -1.4, 0, 0, 0.07);
+    rearFuse.rotation.z = Math.PI / 2;
+    addMesh(tail, box(4.6, 0.24, 2.46), "#dc2626", -1.5, -0.05, 0, 0.02);
+    const tailFin = addMesh(tail, box(2.2, 2.9, 0.24), "#dc2626", -2.3, 1.8, 0, 0.07);
+    tailFin.rotation.z = 0.28;
+    addMesh(tail, box(1.4, 0.2, 4.0), "#f8fafc", -2.8, 3.1, 0, 0.06);
+    // Lowered aft airstair
+    const stair = addMesh(tail, box(0.75, 2.8, 0.16), "#94a3b8", 1.15, -1.4, 0, 0.05);
+    stair.rotation.z = 0.58;
+    g.add(tail);
+
+    // Outlined 3D Parachute Canopy
+    const chute = new THREE.Group();
+    addMesh(chute, new THREE.SphereGeometry(1.45, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), "#f97316", 0, 0, 0, 0.06);
+    addMesh(chute, new THREE.SphereGeometry(1.47, 18, 10, 0, Math.PI * 0.5, 0, Math.PI * 0.5), "#fef3c7", 0, 0.02, 0, 0.04);
+    for (const [sx, sz] of [[-1.05, 0.5], [1.05, 0.5], [-0.55, -0.8], [0.55, -0.8]]) {
+      const line = addMesh(chute, cyl(0.025, 0.025, 2.1, 6), "#241726", sx * 0.52, -0.95, sz * 0.52, 0);
+      line.rotation.z = sx * 0.44;
+      line.rotation.x = -sz * 0.35;
+    }
+    g.add(chute);
+
+    // Diagonal rain streaks
+    const rain: THREE.Mesh[] = [];
+    const rainMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.7 });
+    for (let i = 0; i < 20; i++) {
+      const drop = new THREE.Mesh(box(0.045, 0.95, 0.045), rainMat);
+      drop.rotation.z = -0.25;
+      g.add(drop);
+      rain.push(drop);
+    }
+
+    // Cast: Narrator on cliff + Parachuting Cooper
+    const hero = makeChar(g, -1.1, 2.0, {
+      facing: 1,
+      shirt: "#E85D4A",
+      hat: "hair",
+      hatColor: "#4A3426",
+      seed: 1,
+    });
+    hero.card.mesh.position.y = 0.25;
+    hero.blob.position.y = 0.28;
+
+    const cooper = makeChar(g, 1.0, 0.2, {
+      facing: -1,
+      shirt: "#232530",
+      pants: "#18181B",
+      hat: "hair",
+      hatColor: "#1F1D24",
+      tie: "#18181B",
+      sunglasses: true,
+      seed: 5,
+    }, 2.1);
+    cooper.blob.visible = false;
+
+    const q1 = createComicBubble("?", "#F59E0B", 0.85);
+    q1.position.set(1.4, 2.0, -1.2);
+    const q2 = createComicBubble("?", "#F59E0B", 0.8);
+    q2.position.set(-0.2, 2.4, -2.5);
+    g.add(q1, q2);
+
+    return {
+      group: g,
+      chars: [hero, cooper],
+      anim: (s, f) => {
+        drawChar(hero, f, s.pose, s.isSpeaking);
+        // Cooper drops from airstair (-1.1, 2.75, -1.0) down toward (0.95, 0.95, 0.2)
+        const fallT = Math.min(1, s.ratio * 1.05);
+        const sway = Math.sin(f / 9) * 0.22;
+        const cx = lerp(-1.0, 0.95, smoother(fallT)) + sway;
+        const cy = lerp(2.75, 0.95, smoother(fallT)) + Math.sin(f / 7) * 0.06;
+        const cz = lerp(-1.0, 0.2, smoother(fallT));
+        cooper.card.mesh.position.set(cx, cy, cz);
+        drawChar(cooper, f, fallT > 0.4 ? "deadpan" : "waving", false);
+
+        // Parachute blooms around ratio 0.40, scaled to stay cleanly below top badge pill
+        const openK = Math.max(0, Math.min(1, (s.ratio - 0.38) / 0.14));
+        chute.visible = openK > 0.02;
+        const cs = (0.2 + 0.8 * openK) * 0.72;
+        chute.scale.set(cs, cs, cs);
+        chute.position.set(cx, cy + 2.3, cz);
+        chute.rotation.z = sway * 0.35;
+
+        // Rain loop kept behind characters (z <= -1.6) so drops never cross Cooper's face
+        rain.forEach((drop, i) => {
+          const rt = (f * 0.045 + i / 20) % 1;
+          drop.position.set(
+            -5 + ((i * 2.3) % 10) - rt * 2.4,
+            9.5 - rt * 10.5,
+            -5.5 + (i % 4) * 1.1
+          );
+        });
+
+        // Mystery bubbles in dark forest
+        const showQ = s.ratio >= 0.68;
+        q1.visible = showQ;
+        q2.visible = showQ;
+        q1.position.y = 2.0 + Math.sin(f / 6) * 0.14;
+        q2.position.y = 2.4 + Math.cos(f / 7) * 0.14;
+      },
+    };
+  }
+
+  private zoneMystery(_i: number): Zone {
+    const g = new THREE.Group();
+    // Columbia Riverbank & distant hills
+    addMesh(g, cyl(30, 30, 0.6, 64), "#e6c597", 0, -0.3, 0, 0);
+    addMesh(g, box(60, 0.16, 12), "#5ba4cf", 0, 0.02, -10.5, 0);
+    const hillCols = [0x8a6f8a, 0x9b7d93, 0x7d6483, 0xa88c9c];
     hillCols.forEach((c, i) => {
-      const h = new THREE.Mesh(sph(16 + i * 2), new THREE.MeshLambertMaterial({ color: c }));
-      h.scale.y = 0.5;
-      h.position.set(-48 + i * 24, 0, -52 - (i % 2) * 8);
+      const h = new THREE.Mesh(sph(15 + i * 2), new THREE.MeshLambertMaterial({ color: c }));
+      h.scale.y = 0.48;
+      h.position.set(-36 + i * 24, 0, -48 - (i % 2) * 7);
       g.add(h);
     });
-    const sunDisc = new THREE.Mesh(
-      sph(7),
-      new THREE.MeshBasicMaterial({ color: 0xffcf9e, fog: false })
-    );
+    const sunDisc = new THREE.Mesh(sph(6.8), new THREE.MeshBasicMaterial({ color: 0xffcf9e, fog: false }));
     sunDisc.position.set(-6, 10, -75);
     g.add(sunDisc);
 
-    addMesh(g, cyl(1.6, 1.9, 1.0, 32), "#c9a37a", 0, 0.5, -2);
-    const bulb = new THREE.Group();
-    bulb.position.set(0, 3.6, -2);
-    addMesh(
-      bulb,
-      sph(1.25),
-      0xffe27a,
-      0,
-      0,
-      0,
-      0.07,
-      new THREE.MeshStandardMaterial({ color: 0xffe27a, emissive: 0xffd24a, emissiveIntensity: 0.9 })
-    );
-    addMesh(bulb, cyl(0.55, 0.5, 0.7, 20), "#b8bcc6", 0, -1.5, 0, 0.05);
-    addMesh(bulb, cyl(0.52, 0.52, 0.12, 20), "#8e93a0", 0, -1.2, 0, 0.03);
-    const rays: THREE.Mesh[] = [];
-    const rayMat = new THREE.MeshBasicMaterial({ color: 0xff9b3d });
-    for (let i = 0; i < 8; i++) {
-      const r = new THREE.Mesh(box(0.14, 0.9, 0.05), rayMat);
-      const a = (i / 8) * Math.PI * 2;
-      r.position.set(Math.cos(a) * 2.1, Math.sin(a) * 2.1, 0);
-      r.rotation.z = a - Math.PI / 2;
-      bulb.add(r);
-      rays.push(r);
+    pineTree(g, -6.2, 0, -4.5, 1.0);
+    pineTree(g, 6.4, 0, -4.8, 1.05);
+
+    // Tena Bar river rock + $5,800 weathered cash bundle
+    addMesh(g, cyl(1.05, 1.25, 0.72, 16), "#94a3b8", -2.1, 0.36, 0.2, 0.06);
+    const cash = new THREE.Group();
+    cash.position.set(-2.1, 0.85, 0.2);
+    addMesh(cash, box(0.7, 0.24, 0.42), "#4ade80", 0, 0, 0, 0.04);
+    addMesh(cash, box(0.65, 0.2, 0.38), "#86efac", 0.08, 0.22, -0.05, 0.04);
+    addMesh(cash, box(0.72, 0.07, 0.44), "#fef08a", 0, 0.02, 0, 0.02);
+    g.add(cash);
+
+    // FBI Case Board Easel (A-frame legs placed behind board at z = -0.22)
+    const board = new THREE.Group();
+    board.position.set(0.15, 0, -1.25);
+    for (const lx of [-1.05, 1.05]) {
+      const leg = addMesh(board, box(0.16, 3.6, 0.16), "#78350f", lx, 1.75, -0.22, 0.04);
+      leg.rotation.z = lx > 0 ? 0.14 : -0.14;
     }
-    const glow = new THREE.PointLight(0xffbf66, 60, 22);
-    bulb.add(glow);
-    g.add(bulb);
+    addMesh(board, box(3.0, 2.2, 0.16), "#78350f", 0, 2.75, 0, 0.06);
+    addMesh(board, box(2.75, 1.95, 0.18), "#d9a066", 0, 2.75, 0.02, 0.04);
+    // Red FBI header & Cooper silhouette wanted card
+    addMesh(board, box(2.35, 0.36, 0.2), "#ef4444", 0, 3.45, 0.05, 0.03);
+    addMesh(board, box(0.95, 1.15, 0.2), "#ffffff", -0.65, 2.55, 0.06, 0.04);
+    addMesh(board, sph(0.24), "#241726", -0.65, 2.78, 0.16, 0);
+    addMesh(board, box(0.48, 0.12, 0.06), "#1e1b24", -0.65, 2.82, 0.38, 0);
+    addMesh(board, box(0.56, 0.34, 0.08), "#241726", -0.65, 2.35, 0.16, 0);
+    // Map card + red pins & strings
+    addMesh(board, box(1.0, 0.95, 0.2), "#fef3c7", 0.65, 2.58, 0.06, 0.04);
+    addMesh(board, sph(0.09), "#ef4444", -0.65, 3.05, 0.18, 0.02);
+    addMesh(board, sph(0.09), "#ef4444", 0.65, 2.82, 0.18, 0.02);
+    const yarn = addMesh(board, box(1.32, 0.05, 0.05), "#ef4444", 0, 2.93, 0.18, 0);
+    yarn.rotation.z = -0.18;
+    g.add(board);
 
-    // Name badge + smile icons
-    const badge = new THREE.Group();
-    badge.position.set(2.8, 2.5, 2.4);
-    addMesh(badge, box(1.3, 0.85, 0.08), "#ffffff", 0, 0, 0, 0.04);
-    addMesh(badge, box(1.3, 0.26, 0.1), "#ef4444", 0, 0.3, 0.01, 0.03);
-    addMesh(badge, box(0.8, 0.07, 0.1), "#241726", 0, -0.12, 0.02, 0.01);
-    g.add(badge);
-    const smile = new THREE.Group();
-    smile.position.set(-2.8, 2.6, 2.4);
-    const disc = addMesh(smile, cyl(0.55, 0.55, 0.1, 32), "#bbf7d0", 0, 0, 0, 0.04);
-    disc.rotation.x = Math.PI / 2;
-    addMesh(smile, sph(0.07), "#241726", -0.18, 0.12, 0.1, 0);
-    addMesh(smile, sph(0.07), "#241726", 0.18, 0.12, 0.1, 0);
-    const arc = new THREE.Mesh(
-      new THREE.TorusGeometry(0.24, 0.04, 8, 20, Math.PI),
-      new THREE.MeshBasicMaterial({ color: INK })
-    );
-    arc.rotation.z = Math.PI;
-    arc.position.set(0, -0.02, 0.1);
-    smile.add(arc);
-    g.add(smile);
+    const bigQ = createComicBubble("?", "#F59E0B", 0.95);
+    bigQ.position.set(0.15, 4.45, -1.1);
+    const fbiQ = createComicBubble("...", "#10B981", 0.82);
+    fbiQ.position.set(1.2, 3.15, 1.3);
+    g.add(bigQ, fbiQ);
 
-    const stars = [makeStar("#FDE047", 0.9), makeStar("#FFFFFF", 0.7), makeStar("#FDBA74", 0.8), makeStar("#FDE047", 0.6)];
-    const starPos: [number, number, number][] = [[-1.8, 3.6, 2.6], [1.9, 3.9, 2.6], [-2.6, 1.4, 3.2], [2.5, 1.2, 3.2]];
-    stars.forEach((st, i) => {
-      st.position.set(...starPos[i]);
-      g.add(st);
+    const stars = [
+      makeStar("#FDE047", 0.62),
+      makeStar("#FFFFFF", 0.52),
+      makeStar("#FDBA74", 0.58),
+    ];
+    stars.forEach((st) => g.add(st));
+
+    // Cast: Narrator + Confused FBI Agent
+    const hero = makeChar(g, -0.95, 2.15, {
+      facing: 1,
+      shirt: "#E85D4A",
+      hat: "hair",
+      hatColor: "#4A3426",
+      seed: 1,
     });
-
-    const hero = makeChar(g, 0, 2.5, { facing: 1, shirt: "#E85D4A", hat: "hair", hatColor: "#4A3426", seed: 1 });
+    const fbi = makeChar(g, 1.2, 1.3, {
+      facing: -1,
+      shirt: "#1E3A5F",
+      pants: "#172554",
+      hat: "hair",
+      hatColor: "#4B5563",
+      tie: "#B91C1C",
+      seed: 8,
+    });
 
     return {
       group: g,
-      chars: [hero],
+      chars: [hero, fbi],
       anim: (s, f) => {
         drawChar(hero, f, s.pose, s.isSpeaking);
-        const pulse = 0.85 + Math.sin(f / 6) * 0.2;
-        const mat = (bulb.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
-        mat.emissiveIntensity = 0.9 * pulse;
-        glow.intensity = 60 * pulse;
-        rays.forEach((r, i) => r.scale.y = 0.8 + Math.abs(Math.sin(f / 5 + i)) * 0.7);
-        bulb.rotation.z = Math.sin(f / 30) * 0.05;
-        badge.position.y = 2.5 + Math.sin(f / 12) * 0.12;
-        badge.rotation.y = -0.35 + Math.sin(f / 20) * 0.1;
-        smile.position.y = 2.6 + Math.cos(f / 12) * 0.12;
-        smile.rotation.y = 0.35 + Math.sin(f / 20) * 0.1;
+        const fbiPose: BeanPose = Math.floor(f / 34) % 2 === 0 ? "confused" : "thinking";
+        drawChar(fbi, f, fbiPose, false);
+
+        cash.position.y = 0.88 + Math.sin(f / 9) * 0.06;
+        bigQ.position.y = 4.45 + Math.sin(f / 7) * 0.12;
+        fbiQ.position.y = 3.15 + Math.cos(f / 8) * 0.1;
+
         stars.forEach((st, i) => {
-          const k = 0.7 + Math.abs(Math.sin(f / 5 + i * 1.3)) * 0.6;
-          st.scale.set(k * (0.6 + i * 0.05) * 1.4, k * (0.6 + i * 0.05) * 1.4, 1);
-          st.material.rotation = f / 20 + i;
+          const a = f * 0.06 + i * 2.1;
+          st.position.set(-2.1 + Math.cos(a) * 0.42, 1.15 + i * 0.2 + Math.sin(f / 6 + i) * 0.1, 0.25);
+          const k = 0.75 + Math.abs(Math.sin(f / 5 + i)) * 0.45;
+          st.scale.set(k * 0.65, k * 0.65, 1);
+          st.material.rotation = f / 18 + i;
         });
       },
     };

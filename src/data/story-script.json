@@ -1,5 +1,5 @@
 {
-  "title": "Kenapa Kita Sering Lupa Nama Orang?",
+  "title": "Misteri Pembajakan D. B. Cooper",
   "voice": "id-ID-ArdiNeural",
   "rate": "+6%",
   "fps": 30,
@@ -8,52 +8,49 @@
   "scenes": [
     {
       "id": "hook",
-      "badge": "3 DETIK LANGSUNG LUPA?!",
+      "badge": "BAJAK PESAWAT, LALU HILANG?!",
       "pose": "shocked",
-      "illustration": "party",
       "accent": "#EF4444",
-      "narration": "Pernah kenalan sama orang baru, lalu tiga detik kemudian langsung lupa namanya?",
-      "beats": [
-        { "atRatio": 0, "pose": "waving", "cameraZoom": 1.0 },
-        { "atRatio": 0.52, "pose": "shocked", "cameraZoom": 1.12, "sfx": "uhoh" }
-      ]
-    },
-    {
-      "id": "brain",
-      "badge": "FAKTA OTAK",
-      "pose": "confused",
-      "illustration": "brain",
-      "accent": "#3B82F6",
-      "narration": "Tenang, kamu nggak pikun kok. Otak kita lebih suka mengingat wajah dan cerita, daripada nama yang acak tanpa arti.",
+      "narration": "Tahun tujuh satu, pria berjas rapi membajak pesawat, mengambil dua ratus ribu dolar, lalu lenyap begitu saja.",
       "beats": [
         { "atRatio": 0, "pose": "explaining", "cameraZoom": 1.0 },
-        { "atRatio": 0.45, "pose": "confused", "cameraZoom": 1.06, "sfx": "pop" }
+        { "atRatio": 0.48, "pose": "shocked", "cameraZoom": 1.12, "sfx": "uhoh" }
       ]
     },
     {
-      "id": "paradox",
-      "badge": "BAKER-BAKER PARADOX",
+      "id": "hijack",
+      "badge": "CATATAN DI KURSI 18E",
       "pose": "thinking",
-      "diagram": "baker-paradox",
+      "accent": "#3B82F6",
+      "narration": "Ia mengaku bernama Dan Cooper. Sambil tersenyum tenang, ia menyerahkan catatan bom ke pramugari dan meminta uang tebusan plus empat parasut.",
+      "beats": [
+        { "atRatio": 0, "pose": "explaining", "cameraZoom": 1.0 },
+        { "atRatio": 0.44, "pose": "shocked", "cameraZoom": 1.08, "sfx": "pop" },
+        { "atRatio": 0.75, "pose": "pointing", "cameraZoom": 1.1, "sfx": "ding" }
+      ]
+    },
+    {
+      "id": "jump",
+      "badge": "TERJUN DI TENGAH BADAI",
+      "pose": "confused",
       "accent": "#F59E0B",
-      "narration": "Makanya kamu gampang ingat kalau dia tukang roti, tapi susah ingat kalau namanya Pak Roti. Profesi punya gambaran visual, sedangkan nama tidak.",
+      "narration": "Setelah pesawat lepas landas lagi, Cooper membuka tangga belakang di tengah badai malam lalu terjun. Ibarat jarum jatuh ke hutan gelap, ia hilang tanpa jejak.",
       "beats": [
         { "atRatio": 0, "pose": "pointing", "cameraZoom": 1.0 },
-        { "atRatio": 0.42, "pose": "thinking", "cameraZoom": 1.05, "sfx": "pop" },
-        { "atRatio": 0.74, "pose": "explaining", "cameraZoom": 1.08, "sfx": "ding" }
+        { "atRatio": 0.46, "pose": "shocked", "cameraZoom": 1.08, "sfx": "uhoh" },
+        { "atRatio": 0.74, "pose": "confused", "cameraZoom": 1.05, "sfx": "pop" }
       ]
     },
     {
-      "id": "tip",
-      "badge": "TRIK ANTI LUPA",
-      "pose": "happy",
-      "illustration": "hook",
+      "id": "mystery",
+      "badge": "MISTERI TAK TERPECAHKAN",
+      "pose": "thinking",
       "accent": "#10B981",
-      "narration": "Triknya gampang: langsung ucapkan ulang namanya saat kenalan, lalu kaitkan dengan ciri uniknya. Simpan video ini biar nggak lupa lagi!",
+      "narration": "Sembilan tahun kemudian, hanya lima ribu delapan ratus dolar ditemukan di tepi sungai. Sampai hari ini, D. B. Cooper tetap jadi satu-satunya pembajakan pesawat Amerika yang tak pernah terpecahkan!",
       "beats": [
         { "atRatio": 0, "pose": "explaining", "cameraZoom": 1.0 },
-        { "atRatio": 0.45, "pose": "pointing", "cameraZoom": 1.06, "sfx": "ding" },
-        { "atRatio": 0.76, "pose": "happy", "cameraZoom": 1.1, "sfx": "pop" }
+        { "atRatio": 0.45, "pose": "thinking", "cameraZoom": 1.06, "sfx": "pop" },
+        { "atRatio": 0.76, "pose": "pointing", "cameraZoom": 1.1, "sfx": "ding" }
       ]
     }
   ]

@@ -22,6 +22,8 @@ export interface BeanOpts {
   skin?: string;
   hat?: BeanHat;
   hatColor?: string;
+  tie?: string;
+  sunglasses?: boolean;
   seed?: number;
 }
 
@@ -202,6 +204,31 @@ export function drawBeanCharacter(
 
   // Bean torso
   drawBeanBody(ctx, 300, torsoTop, torsoBottom, 172, o.shirt);
+  // Optional suit collar & tie
+  if (o.tie) {
+    ctx.fillStyle = "#FFFFFF";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(272, torsoTop + 2);
+    ctx.lineTo(300, torsoTop + 44);
+    ctx.lineTo(328, torsoTop + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = o.tie;
+    ctx.beginPath();
+    ctx.moveTo(291, torsoTop + 14);
+    ctx.lineTo(309, torsoTop + 14);
+    ctx.lineTo(314, torsoTop + 132);
+    ctx.lineTo(300, torsoTop + 154);
+    ctx.lineTo(286, torsoTop + 132);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
   // pants hint under torso
   ctx.fillStyle = pants;
   ctx.beginPath();
@@ -395,6 +422,35 @@ export function drawBeanCharacter(
       browLine(fx - ex, ey - 32, 16, 3, 7);
       browLine(fx + ex, ey - 32, 16, -3, 7);
     }
+  }
+
+  // Optional iconic dark wrap-around sunglasses
+  if (o.sunglasses) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 6;
+    ctx.lineJoin = "round";
+    const gw = 40;
+    const gh = 26;
+    for (const sx of [-1, 1]) {
+      const gx = fx + sx * (ex + 2);
+      ctx.fillStyle = "#1E1B24";
+      ctx.beginPath();
+      ctx.roundRect(gx - gw / 2, ey - gh / 2, gw, gh, 9);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "#383447";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(fx - (ex + 2) + gw / 2 - 2, ey - 4);
+    ctx.lineTo(fx + (ex + 2) - gw / 2 + 2, ey - 4);
+    ctx.stroke();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(fx - (ex + 2) + gw / 2, ey - 2);
+    ctx.lineTo(fx + (ex + 2) - gw / 2, ey - 2);
+    ctx.stroke();
   }
 
   // Mouth

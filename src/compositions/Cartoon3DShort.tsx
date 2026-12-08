@@ -97,7 +97,7 @@ export const Cartoon3DShort: React.FC = () => {
       renderer.setPixelRatio(1);
       renderer.setSize(width, height, false);
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
       ctxRef.current = { renderer, world: new ToonWorld() };
     }
     const { renderer, world } = ctxRef.current;
