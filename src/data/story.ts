@@ -12,7 +12,7 @@ export type StickmanPose =
 
 export type IllustrationType = "party" | "brain" | "hook";
 
-export type SfxType = "pop" | "ding" | "uhoh";
+export type SfxType = "pop" | "ding" | "uhoh" | "boom" | "thunder" | "paper";
 
 export interface SceneBeat {
   atRatio: number;
@@ -30,6 +30,8 @@ export interface SceneConfig {
   diagram?: "baker-paradox";
   accent: string;
   narration: string;
+  ambience?: string;
+  ambienceVolume?: number;
   beats?: SceneBeat[];
 }
 

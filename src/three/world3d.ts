@@ -8,6 +8,7 @@ import {
   type BubbleKind,
 } from "./beanToon";
 import type { FrameState } from "./timeline";
+import { loadToonModel, type ToonModelOpts } from "./modelLoader";
 
 const INK = 0x1a1423;
 export const ZONE_DX = 40;
@@ -206,11 +207,16 @@ function drawChar(c: Char, f: number, pose: BeanPose, speaking: boolean) {
   c.card.update({ ...c.base, pose, frame: f, isSpeaking: speaking });
 }
 
-function pineTree(g: THREE.Group, x: number, y: number, z: number, s: number) {
-  addMesh(g, cyl(0.2 * s, 0.3 * s, 1.5 * s, 10), "#5c4033", x, y + 0.75 * s, z, 0.05);
-  addMesh(g, cone(1.35 * s, 2.2 * s, 12), "#2d6a4f", x, y + 2.2 * s, z, 0.06);
-  addMesh(g, cone(1.05 * s, 1.9 * s, 12), "#3a7d5c", x, y + 3.2 * s, z, 0.06);
-  addMesh(g, cone(0.75 * s, 1.5 * s, 12), "#4a916d", x, y + 4.1 * s, z, 0.05);
+function pineTree(g: THREE.Group, x: number, y: number, z: number, s: number): THREE.Group {
+  const t = new THREE.Group();
+  t.position.set(x, y, z);
+  t.scale.setScalar(s);
+  addMesh(t, cyl(0.2, 0.3, 1.5, 10), "#5c4033", 0, 0.75, 0, 0.05);
+  addMesh(t, cone(1.35, 2.2, 12), "#2d6a4f", 0, 2.2, 0, 0.06);
+  addMesh(t, cone(1.05, 1.9, 12), "#3a7d5c", 0, 3.2, 0, 0.06);
+  addMesh(t, cone(0.75, 1.5, 12), "#4a916d", 0, 4.1, 0, 0.05);
+  g.add(t);
+  return t;
 }
 
 /** Outlined 3D toon Boeing 727-100 (white fuselage, red Northwest tail fin & cheatline, 3 rear engines). */
@@ -562,6 +568,7 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 export class ToonWorld {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(50, 1080 / 1920, 0.2, 2000);
+  readonly ready: Promise<void>;
   private sky: THREE.Mesh;
   private skyGeo: THREE.SphereGeometry;
   private topC = new THREE.Color();
@@ -574,6 +581,8 @@ export class ToonWorld {
   private zones: Zone[] = [];
   private tmp = new THREE.Vector3();
   private cardsToDispose: BeanCard[] = [];
+  private pineSlots: THREE.Group[] = [];
+  private pendingLoads: Promise<void>[] = [];
 
   constructor() {
     this.scene.fog = new THREE.Fog(0xffffff, 30, 170);
@@ -626,6 +635,34 @@ export class ToonWorld {
       this.scene.add(z.group);
       z.chars.forEach((c) => this.cardsToDispose.push(c.card));
     });
+
+    if (this.pineSlots.length > 0) {
+      this.pendingLoads.push(
+        loadToonModel("models/pine.glb", { targetHeight: 4.8, inkWidth: 0.02 }).then((m) => {
+          if (!m) return;
+          for (const slot of this.pineSlots) {
+            slot.clear();
+            slot.add(m.clone());
+          }
+        })
+      );
+    }
+
+    this.ready = Promise.all(this.pendingLoads).then(() => undefined);
+  }
+
+  private queueOptionalGlb(
+    slot: THREE.Group,
+    relPath: string,
+    opts: ToonModelOpts
+  ) {
+    this.pendingLoads.push(
+      loadToonModel(relPath, opts).then((m) => {
+        if (!m) return;
+        slot.clear();
+        slot.add(m);
+      })
+    );
   }
 
   private zoneTarmac(_i: number): Zone {
@@ -666,16 +703,21 @@ export class ToonWorld {
       g.add(h);
     }
 
-    // Boeing 727 parked mid-background
-    const jet = makeBoeing727(0.74);
-    jet.position.set(0.3, 0, -4.2);
-    jet.rotation.y = -0.26;
-    g.add(jet);
+    // Boeing 727 parked mid-background (swaps to public/models/boeing727.glb if provided)
+    const jetSlot = new THREE.Group();
+    jetSlot.position.set(0.3, 0, -4.2);
+    jetSlot.rotation.y = -0.26;
+    jetSlot.add(makeBoeing727(0.74));
+    g.add(jetSlot);
+    this.queueOptionalGlb(jetSlot, "models/boeing727.glb", { maxSize: 10.5, inkWidth: 0.03 });
 
-    // $200k briefcase beside Cooper
-    const bag = makeBriefcase(1.85, 0, 1.4);
+    // $200k briefcase beside Cooper (swaps to public/models/briefcase.glb if provided)
+    const bag = new THREE.Group();
+    bag.position.set(1.85, 0, 1.4);
     bag.rotation.y = -0.4;
+    bag.add(makeBriefcase(0, 0, 0));
     g.add(bag);
+    this.queueOptionalGlb(bag, "models/briefcase.glb", { maxSize: 0.78, inkWidth: 0.02 });
 
     // Cast: Narrator + D. B. Cooper
     const hero = makeChar(g, -0.95, 1.9, {
@@ -813,8 +855,12 @@ export class ToonWorld {
     // Ransom Cash & Orange Parachute Pack (rises at beat 2)
     const ransomLoot = new THREE.Group();
     ransomLoot.position.set(0.05, 2.0, 0.35);
-    addMesh(ransomLoot, box(0.75, 0.42, 0.45), "#22c55e", -0.48, 0, 0, 0.05);
-    addMesh(ransomLoot, box(0.75, 0.12, 0.47), "#fef08a", -0.48, 0.02, 0, 0.02);
+    const cabinCash = new THREE.Group();
+    cabinCash.position.set(-0.48, -0.2, 0);
+    addMesh(cabinCash, box(0.75, 0.42, 0.45), "#22c55e", 0, 0.2, 0, 0.05);
+    addMesh(cabinCash, box(0.75, 0.12, 0.47), "#fef08a", 0, 0.22, 0, 0.02);
+    ransomLoot.add(cabinCash);
+    this.queueOptionalGlb(cabinCash, "models/cash.glb", { maxSize: 0.95, inkWidth: 0.008 });
     addMesh(ransomLoot, box(0.72, 0.88, 0.48), "#f97316", 0.48, 0.1, 0, 0.05);
     addMesh(ransomLoot, box(0.76, 0.16, 0.52), "#fef3c7", 0.48, 0.26, 0, 0.03);
     g.add(ransomLoot);
@@ -901,7 +947,7 @@ export class ToonWorld {
       [3.4, -12.0, 1.35],
       [-3.0, -13.0, 1.45],
     ];
-    treeCoords.forEach(([tx, tz, ts]) => pineTree(g, tx, 0, tz, ts));
+    treeCoords.forEach(([tx, tz, ts]) => this.pineSlots.push(pineTree(g, tx, 0, tz, ts)));
 
     // Glowing moon & storm clouds
     const moon = new THREE.Mesh(sph(3.2), new THREE.MeshBasicMaterial({ color: 0xfffbeb, fog: false }));
@@ -927,7 +973,7 @@ export class ToonWorld {
     stair.rotation.z = 0.58;
     g.add(tail);
 
-    // Outlined 3D Parachute Canopy
+    // Outlined 3D Parachute Canopy (swaps to public/models/parachute.glb if provided)
     const chute = new THREE.Group();
     addMesh(chute, new THREE.SphereGeometry(1.45, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), "#f97316", 0, 0, 0, 0.06);
     addMesh(chute, new THREE.SphereGeometry(1.47, 18, 10, 0, Math.PI * 0.5, 0, Math.PI * 0.5), "#fef3c7", 0, 0.02, 0, 0.04);
@@ -937,6 +983,7 @@ export class ToonWorld {
       line.rotation.x = -sz * 0.35;
     }
     g.add(chute);
+    this.queueOptionalGlb(chute, "models/parachute.glb", { targetHeight: 2.8, yOffset: -1.45, inkWidth: 0.02 });
 
     // Diagonal rain streaks
     const rain: THREE.Mesh[] = [];
@@ -1035,10 +1082,10 @@ export class ToonWorld {
     sunDisc.position.set(-6, 10, -75);
     g.add(sunDisc);
 
-    pineTree(g, -6.2, 0, -4.5, 1.0);
-    pineTree(g, 6.4, 0, -4.8, 1.05);
+    this.pineSlots.push(pineTree(g, -6.2, 0, -4.5, 1.0));
+    this.pineSlots.push(pineTree(g, 6.4, 0, -4.8, 1.05));
 
-    // Tena Bar river rock + $5,800 weathered cash bundle
+    // Tena Bar river rock + $5,800 weathered cash bundle (swaps to public/models/cash.glb)
     addMesh(g, cyl(1.05, 1.25, 0.72, 16), "#94a3b8", -2.1, 0.36, 0.2, 0.06);
     const cash = new THREE.Group();
     cash.position.set(-2.1, 0.85, 0.2);
@@ -1046,6 +1093,7 @@ export class ToonWorld {
     addMesh(cash, box(0.65, 0.2, 0.38), "#86efac", 0.08, 0.22, -0.05, 0.04);
     addMesh(cash, box(0.72, 0.07, 0.44), "#fef08a", 0, 0.02, 0, 0.02);
     g.add(cash);
+    this.queueOptionalGlb(cash, "models/cash.glb", { maxSize: 0.95, yOffset: -0.12, inkWidth: 0.008 });
 
     // FBI Case Board Easel (A-frame legs placed behind board at z = -0.22)
     const board = new THREE.Group();

@@ -11,10 +11,12 @@
       "badge": "BAJAK PESAWAT, LALU HILANG?!",
       "pose": "shocked",
       "accent": "#EF4444",
+      "ambience": "audio/fx/amb-tarmac.wav",
+      "ambienceVolume": 0.18,
       "narration": "Tahun tujuh satu, pria berjas rapi membajak pesawat, mengambil dua ratus ribu dolar, lalu lenyap begitu saja.",
       "beats": [
         { "atRatio": 0, "pose": "explaining", "cameraZoom": 1.0 },
-        { "atRatio": 0.48, "pose": "shocked", "cameraZoom": 1.12, "sfx": "uhoh" }
+        { "atRatio": 0.48, "pose": "shocked", "cameraZoom": 1.12, "sfx": "boom" }
       ]
     },
     {
@@ -22,11 +24,13 @@
       "badge": "CATATAN DI KURSI 18E",
       "pose": "thinking",
       "accent": "#3B82F6",
+      "ambience": "audio/fx/amb-cabin.wav",
+      "ambienceVolume": 0.16,
       "narration": "Ia mengaku bernama Dan Cooper. Sambil tersenyum tenang, ia menyerahkan catatan bom ke pramugari dan meminta uang tebusan plus empat parasut.",
       "beats": [
         { "atRatio": 0, "pose": "explaining", "cameraZoom": 1.0 },
-        { "atRatio": 0.44, "pose": "shocked", "cameraZoom": 1.08, "sfx": "pop" },
-        { "atRatio": 0.75, "pose": "pointing", "cameraZoom": 1.1, "sfx": "ding" }
+        { "atRatio": 0.44, "pose": "shocked", "cameraZoom": 1.08, "sfx": "paper" },
+        { "atRatio": 0.75, "pose": "pointing", "cameraZoom": 1.1, "sfx": "boom" }
       ]
     },
     {
@@ -34,11 +38,13 @@
       "badge": "TERJUN DI TENGAH BADAI",
       "pose": "confused",
       "accent": "#F59E0B",
+      "ambience": "audio/fx/amb-storm.wav",
+      "ambienceVolume": 0.22,
       "narration": "Setelah pesawat lepas landas lagi, Cooper membuka tangga belakang di tengah badai malam lalu terjun. Ibarat jarum jatuh ke hutan gelap, ia hilang tanpa jejak.",
       "beats": [
         { "atRatio": 0, "pose": "pointing", "cameraZoom": 1.0 },
-        { "atRatio": 0.46, "pose": "shocked", "cameraZoom": 1.08, "sfx": "uhoh" },
-        { "atRatio": 0.74, "pose": "confused", "cameraZoom": 1.05, "sfx": "pop" }
+        { "atRatio": 0.46, "pose": "shocked", "cameraZoom": 1.08, "sfx": "thunder" },
+        { "atRatio": 0.74, "pose": "confused", "cameraZoom": 1.05, "sfx": "uhoh" }
       ]
     },
     {
@@ -46,11 +52,13 @@
       "badge": "MISTERI TAK TERPECAHKAN",
       "pose": "thinking",
       "accent": "#10B981",
+      "ambience": "audio/fx/amb-river.wav",
+      "ambienceVolume": 0.16,
       "narration": "Sembilan tahun kemudian, hanya lima ribu delapan ratus dolar ditemukan di tepi sungai. Sampai hari ini, D. B. Cooper tetap jadi satu-satunya pembajakan pesawat Amerika yang tak pernah terpecahkan!",
       "beats": [
         { "atRatio": 0, "pose": "explaining", "cameraZoom": 1.0 },
         { "atRatio": 0.45, "pose": "thinking", "cameraZoom": 1.06, "sfx": "pop" },
-        { "atRatio": 0.76, "pose": "pointing", "cameraZoom": 1.1, "sfx": "ding" }
+        { "atRatio": 0.76, "pose": "pointing", "cameraZoom": 1.1, "sfx": "boom" }
       ]
     }
   ]

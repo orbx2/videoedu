@@ -10,6 +10,8 @@ import {
   AbsoluteFill,
   Audio,
   Sequence,
+  continueRender,
+  delayRender,
   spring,
   staticFile,
   useCurrentFrame,
@@ -30,6 +32,14 @@ const SceneOverlay: React.FC<{ t: TimelineScene }> = ({ t }) => {
     <AbsoluteFill>
       <Audio src={staticFile(t.caption.audioFile)} />
 
+      {t.scene.ambience ? (
+        <Audio
+          src={staticFile(t.scene.ambience)}
+          loop
+          volume={t.scene.ambienceVolume ?? 0.16}
+        />
+      ) : null}
+
       {t.index > 0 ? (
         <Sequence from={0} durationInFrames={15}>
           <Audio src={staticFile("audio/fx/whoosh.wav")} volume={0.26} />
@@ -42,8 +52,8 @@ const SceneOverlay: React.FC<{ t: TimelineScene }> = ({ t }) => {
 
       {t.beats.map((b, i) =>
         b.sfx ? (
-          <Sequence key={`${t.scene.id}-sfx-${i}`} from={Math.max(0, b.startFrame)} durationInFrames={20}>
-            <Audio src={staticFile(`audio/fx/${b.sfx}.wav`)} volume={0.32} />
+          <Sequence key={`${t.scene.id}-sfx-${i}`} from={Math.max(0, b.startFrame)} durationInFrames={45}>
+            <Audio src={staticFile(`audio/fx/${b.sfx}.wav`)} volume={0.38} />
           </Sequence>
         ) : null
       )}
@@ -89,6 +99,8 @@ export const Cartoon3DShort: React.FC = () => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const frameRef = useRef(frame);
+  frameRef.current = frame;
   const ctxRef = useRef<{
     renderer: THREE.WebGLRenderer;
     composer: EffectComposer;
@@ -99,6 +111,7 @@ export const Cartoon3DShort: React.FC = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     if (!ctxRef.current) {
+      const handle = delayRender("Loading 3D toon models");
       const renderer = new THREE.WebGLRenderer({
         canvas,
         antialias: true,
@@ -124,6 +137,13 @@ export const Cartoon3DShort: React.FC = () => {
       composer.addPass(new OutputPass());
 
       ctxRef.current = { renderer, composer, world };
+      world.ready.finally(() => {
+        if (ctxRef.current) {
+          ctxRef.current.world.update(stateAt(frameRef.current));
+          ctxRef.current.composer.render();
+        }
+        continueRender(handle);
+      });
     }
     const { composer, world } = ctxRef.current;
     world.update(stateAt(frame));
@@ -173,7 +193,7 @@ export const Cartoon3DShort: React.FC = () => {
         />
       </div>
 
-      <Audio src={staticFile("audio/fx/bgm.wav")} loop volume={0.14} />
+      <Audio src={staticFile("audio/fx/bgm.wav")} loop volume={0.1} />
 
       {TIMELINE.scenes.map((t) => (
         <Sequence key={t.scene.id} from={t.startFrame} durationInFrames={t.frames}>
